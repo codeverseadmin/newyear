@@ -1,0 +1,867 @@
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('../assets/fonts/cormorant-garamond-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('../assets/fonts/cormorant-garamond-400-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('../assets/fonts/cormorant-garamond-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DM Sans';
+  src: url('../assets/fonts/dm-sans-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DM Sans';
+  src: url('../assets/fonts/dm-sans-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --midnight: #071326;
+  --deep-blue: #101D38;
+  --champagne: #F2D79A;
+  --ivory: #FFFAF0;
+  --lavender: #B8C3D8;
+
+  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--midnight);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--midnight);
+  background-image: radial-gradient(
+    ellipse 130% 80% at 50% 18%,
+    rgba(16, 29, 56, 0.85) 0%,
+    rgba(7, 19, 38, 1) 74%
+  );
+  background-attachment: fixed;
+  color: var(--ivory);
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 1.5px solid rgba(242, 215, 154, 0.85);
+  outline-offset: 4px;
+}
+
+.app-shell {
+  position: relative;
+  min-height: 100dvh;
+  width: 100%;
+  overflow-x: clip;
+}
+
+.starfield-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.scene-layer {
+  position: relative;
+  z-index: 1;
+}
+
+.experience-flow {
+  transition: opacity 360ms ease;
+}
+
+.experience-flow.is-replaying {
+  opacity: 0;
+}
+
+.scene {
+  position: relative;
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding:
+    max(2.5rem, env(safe-area-inset-top))
+    clamp(1.35rem, 6vw, 2.5rem)
+    max(2.75rem, env(safe-area-inset-bottom));
+  transition: opacity 480ms var(--ease-out-expo), transform 480ms var(--ease-out-expo);
+}
+
+.scene.is-exiting {
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+}
+
+/* -------------------------------------------
+   Scene 01 — The First Moment
+------------------------------------------- */
+
+.opening-inner {
+  width: 100%;
+  max-width: 28rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: gentle-rise 900ms var(--ease-out-expo) both;
+}
+
+.opening-moon-wrap {
+  margin-bottom: clamp(1.5rem, 4.5vh, 2.4rem);
+}
+
+.moon-float {
+  display: block;
+  animation: celestial-drift 8s ease-in-out infinite;
+}
+
+.opening-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(2.65rem, 11vw, 3.85rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--ivory);
+}
+
+.opening-subtitle {
+  margin: 0.9rem 0 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: clamp(1rem, 4.1vw, 1.125rem);
+  line-height: 1.6;
+  color: var(--lavender);
+}
+
+.universe-button {
+  margin-top: clamp(2.2rem, 6vh, 3rem);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0.85rem 1.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(242, 215, 154, 0.36);
+  background-color: rgba(16, 29, 56, 0.42);
+  color: var(--ivory);
+  font-size: 0.96rem;
+  letter-spacing: 0.015em;
+  transition:
+    border-color 280ms ease,
+    background-color 280ms ease,
+    transform 240ms var(--ease-out-expo);
+}
+
+.universe-button-arrow {
+  color: var(--champagne);
+  transition: transform 280ms var(--ease-out-expo);
+}
+
+@media (hover: hover) {
+  .universe-button:hover {
+    border-color: rgba(242, 215, 154, 0.72);
+    background-color: rgba(16, 29, 56, 0.72);
+  }
+
+  .universe-button:hover .universe-button-arrow {
+    transform: translateX(3px);
+  }
+}
+
+.universe-button:active {
+  transform: scale(0.98);
+  border-color: rgba(242, 215, 154, 0.75);
+}
+
+/* -------------------------------------------
+   Scene 02 — The Wait (Countdown)
+------------------------------------------- */
+
+.scene-countdown {
+  padding-top: max(5rem, calc(env(safe-area-inset-top) + 4rem));
+}
+
+.countdown-inner {
+  width: 100%;
+  max-width: 34rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: gentle-rise 850ms var(--ease-out-expo) both;
+}
+
+.countdown-moon-wrap {
+  margin-bottom: clamp(1.25rem, 3.8vh, 2rem);
+}
+
+.countdown-eyebrow {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(184, 195, 216, 0.74);
+}
+
+.countdown-heading {
+  margin: 0.85rem 0 0;
+  max-width: 20ch;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(1.85rem, 7.2vw, 2.7rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  color: var(--ivory);
+}
+
+.countdown-grid {
+  margin-top: clamp(2.25rem, 6vh, 3.25rem);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.45rem, 2.4vw, 1.35rem);
+}
+
+.countdown-unit-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(0.45rem, 2.4vw, 1.35rem);
+}
+
+.countdown-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: clamp(3.1rem, 13vw, 4.7rem);
+}
+
+.countdown-value {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(2.15rem, 8.8vw, 3.35rem);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--ivory);
+  transition: color 500ms ease;
+}
+
+.countdown-grid.is-imminent .countdown-value {
+  color: var(--champagne);
+}
+
+.countdown-label {
+  margin-top: 0.45rem;
+  font-size: clamp(0.68rem, 2.5vw, 0.76rem);
+  letter-spacing: 0.12em;
+  text-transform: lowercase;
+  color: var(--lavender);
+}
+
+.countdown-divider {
+  width: 1px;
+  height: clamp(1.4rem, 4.5vw, 1.9rem);
+  background: rgba(242, 215, 154, 0.22);
+  transform: translateY(-0.45rem);
+}
+
+/* -------------------------------------------
+   Scene 03 — The Midnight Transition
+------------------------------------------- */
+
+.scene-midnight {
+  justify-content: center;
+  overflow: hidden;
+  padding-top: max(7rem, calc(env(safe-area-inset-top) + 5rem));
+}
+
+.midnight-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 95% 68% at 50% 34%,
+    rgba(30, 52, 92, 0.45) 0%,
+    rgba(16, 29, 56, 0.24) 45%,
+    rgba(7, 19, 38, 0) 78%
+  );
+  animation: midnight-lift 1800ms var(--ease-out-expo) both;
+}
+
+.fireworks-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.midnight-static-constellation {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.constellation-glint {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--champagne);
+  box-shadow: 0 0 18px 4px rgba(242, 215, 154, 0.28);
+}
+
+.glint-1 {
+  top: 23%;
+  left: 25%;
+}
+
+.glint-2 {
+  top: 20%;
+  left: 75%;
+}
+
+.glint-3 {
+  top: 16%;
+  left: 50%;
+}
+
+.midnight-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 30rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: clamp(2.5rem, 8vh, 4.5rem);
+}
+
+.midnight-year {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(3.75rem, 16vw, 5.75rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--ivory);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 1100ms var(--ease-out-expo), transform 1100ms var(--ease-out-expo);
+}
+
+.midnight-year.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.midnight-line {
+  margin: 1.25rem 0 0;
+  max-width: 24ch;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.3rem, 5.2vw, 1.75rem);
+  line-height: 1.4;
+  text-wrap: balance;
+  color: var(--champagne);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 950ms var(--ease-out-expo), transform 950ms var(--ease-out-expo);
+}
+
+.midnight-line.is-visible {
+  opacity: 0.94;
+  transform: translateY(0);
+}
+
+.midnight-cue-wrap {
+  margin-top: clamp(2.75rem, 9vh, 4.25rem);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 850ms ease, transform 850ms var(--ease-out-expo);
+}
+
+.midnight-cue-wrap.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.midnight-continue-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.65rem 1.3rem;
+  border-radius: 999px;
+  border: 1px solid rgba(242, 215, 154, 0.28);
+  color: rgba(255, 250, 240, 0.9);
+  font-size: 0.9rem;
+  letter-spacing: 0.02em;
+  transition: border-color 260ms ease, color 260ms ease;
+}
+
+.midnight-arrow {
+  color: var(--champagne);
+  display: inline-block;
+  animation: gentle-bob 2.6s ease-in-out infinite;
+}
+
+@media (hover: hover) {
+  .midnight-continue-btn:hover {
+    border-color: rgba(242, 215, 154, 0.65);
+    color: var(--ivory);
+  }
+}
+
+/* -------------------------------------------
+   Scene 04 — The Letter
+------------------------------------------- */
+
+.letter-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.letter-fade-in {
+  height: clamp(8.5rem, 21vh, 13rem);
+  background: linear-gradient(
+    to bottom,
+    rgba(7, 19, 38, 0) 0%,
+    rgba(22, 32, 52, 0.34) 26%,
+    rgba(176, 148, 108, 0.48) 54%,
+    rgba(244, 228, 198, 0.9) 80%,
+    var(--ivory) 100%
+  );
+}
+
+.letter-fade-out {
+  height: clamp(8.5rem, 21vh, 13rem);
+  background: linear-gradient(
+    to bottom,
+    var(--ivory) 0%,
+    rgba(244, 228, 198, 0.9) 20%,
+    rgba(176, 148, 108, 0.48) 46%,
+    rgba(22, 32, 52, 0.34) 74%,
+    rgba(7, 19, 38, 0) 100%
+  );
+}
+
+.letter-paper {
+  background-color: var(--ivory);
+  background-image: radial-gradient(
+    circle at 50% 24%,
+    #FFFAF0 0%,
+    #FAF3E4 100%
+  );
+  color: var(--deep-blue);
+  padding:
+    clamp(2.25rem, 6vh, 4rem)
+    clamp(1.4rem, 6.2vw, 2.5rem)
+    clamp(3rem, 8vh, 4.75rem);
+}
+
+.letter-sheet {
+  width: 100%;
+  max-width: 34.5rem;
+  margin-inline: auto;
+}
+
+.letter-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-bottom: clamp(2.2rem, 6vh, 3.2rem);
+}
+
+.letter-rule {
+  width: 28px;
+  height: 1px;
+  background-color: rgba(16, 29, 56, 0.18);
+}
+
+.letter-star-mark {
+  font-size: 0.7rem;
+  color: #9A7B40;
+  line-height: 1;
+}
+
+.letter-reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 650ms ease, transform 650ms var(--ease-out-expo);
+}
+
+.letter-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.letter-salutation {
+  margin: 0 0 1.65rem;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.65rem, 6vw, 2.05rem);
+  line-height: 1.3;
+  color: var(--deep-blue);
+}
+
+.letter-paragraph {
+  margin: 0 0 1.45rem;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: clamp(1.02rem, 4.1vw, 1.11rem);
+  line-height: 1.84;
+  color: rgba(16, 29, 56, 0.9);
+}
+
+.letter-closing {
+  margin: 2.15rem 0 0;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: clamp(1.08rem, 4.3vw, 1.18rem);
+  line-height: 1.65;
+  color: var(--deep-blue);
+}
+
+.letter-signature {
+  margin: 1rem 0 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.45rem, 5.2vw, 1.75rem);
+  line-height: 1.35;
+  color: var(--deep-blue);
+}
+
+/* -------------------------------------------
+   Scene 05 — The Last Thought
+------------------------------------------- */
+
+.scene-final {
+  padding-top: max(5.5rem, calc(env(safe-area-inset-top) + 4.25rem));
+}
+
+.final-inner {
+  width: 100%;
+  max-width: 30rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.final-lead,
+.final-statement,
+.final-warmth,
+.final-wish,
+.final-signature,
+.final-actions {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 850ms ease, transform 850ms var(--ease-out-expo);
+}
+
+.final-lead.is-visible,
+.final-statement.is-visible,
+.final-warmth.is-visible,
+.final-wish.is-visible,
+.final-signature.is-visible,
+.final-actions.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.final-lead {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  color: var(--lavender);
+}
+
+.final-statement {
+  margin: 1.75rem 0 0;
+  max-width: 24ch;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(1.65rem, 6.4vw, 2.25rem);
+  line-height: 1.3;
+  text-wrap: balance;
+  color: var(--ivory);
+}
+
+.final-warmth {
+  margin: 1.1rem 0 0;
+  max-width: 26ch;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(1.65rem, 6.4vw, 2.25rem);
+  line-height: 1.3;
+  text-wrap: balance;
+  color: var(--champagne);
+}
+
+.final-wish {
+  margin: 2.35rem 0 0;
+  font-family: var(--font-sans);
+  font-size: clamp(0.98rem, 4vw, 1.06rem);
+  color: rgba(255, 250, 240, 0.92);
+}
+
+.final-signature {
+  margin: 0.65rem 0 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.48rem;
+  color: var(--champagne);
+}
+
+.final-actions {
+  margin-top: clamp(2.75rem, 7vh, 3.75rem);
+}
+
+.replay-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.6rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid rgba(184, 195, 216, 0.22);
+  color: rgba(184, 195, 216, 0.8);
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  transition: border-color 260ms ease, color 260ms ease;
+}
+
+@media (hover: hover) {
+  .replay-button:hover {
+    border-color: rgba(242, 215, 154, 0.52);
+    color: var(--ivory);
+  }
+}
+
+/* -------------------------------------------
+   Scene 06 — A Little Secret
+------------------------------------------- */
+
+.secret-star-anchor {
+  position: absolute;
+  z-index: 4;
+}
+
+.secret-countdown {
+  top: max(1rem, env(safe-area-inset-top));
+  left: 0.9rem;
+}
+
+.secret-final {
+  top: max(1.25rem, env(safe-area-inset-top));
+  right: 0.9rem;
+}
+
+.secret-star-btn {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(242, 215, 154, 0.72);
+  border-radius: 999px;
+  transition: color 300ms ease, transform 300ms var(--ease-out-expo);
+}
+
+.secret-star-glyph {
+  animation: quiet-pulse 4.8s ease-in-out infinite;
+}
+
+.secret-star-btn.is-open {
+  color: var(--champagne);
+  transform: scale(1.15);
+}
+
+.secret-star-btn.is-open .secret-star-glyph {
+  animation: none;
+}
+
+@media (hover: hover) {
+  .secret-star-btn:hover {
+    color: var(--champagne);
+  }
+}
+
+.secret-star-whisper {
+  position: absolute;
+  top: 2.85rem;
+  width: max-content;
+  max-width: calc(100vw - 2.5rem);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--champagne);
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: opacity 420ms ease, transform 420ms var(--ease-out-expo);
+}
+
+.secret-star-anchor.is-left .secret-star-whisper {
+  left: 0.5rem;
+  text-align: left;
+}
+
+.secret-star-anchor.is-right .secret-star-whisper {
+  right: 0.5rem;
+  text-align: right;
+}
+
+.secret-star-whisper.is-visible {
+  opacity: 0.92;
+  transform: translateY(0);
+}
+
+/* -------------------------------------------
+   Keyframes & Reduced Motion
+------------------------------------------- */
+
+@keyframes gentle-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes celestial-drift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes midnight-lift {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gentle-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@keyframes quiet-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening-inner,
+  .countdown-inner,
+  .midnight-glow,
+  .moon-float,
+  .midnight-arrow,
+  .secret-star-glyph {
+    animation: none !important;
+  }
+
+  .scene,
+  .experience-flow,
+  .midnight-year,
+  .midnight-line,
+  .midnight-cue-wrap,
+  .letter-reveal,
+  .final-lead,
+  .final-statement,
+  .final-warmth,
+  .final-wish,
+  .final-signature,
+  .final-actions,
+  .secret-star-whisper {
+    transition: none !important;
+    transform: none !important;
+  }
+}

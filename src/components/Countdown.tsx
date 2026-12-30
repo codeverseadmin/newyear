@@ -1,0 +1,73 @@
+import type { CountdownSnapshot } from '../hooks/useCountdown';
+import { CrescentMoon } from './CrescentMoon';
+import { SecretStar } from './SecretStar';
+
+interface CountdownProps {
+  snapshot: CountdownSnapshot;
+  isExiting: boolean;
+}
+
+function padTwo(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+export function Countdown({ snapshot, isExiting }: CountdownProps) {
+  const isFinalTenSeconds =
+    snapshot.days === 0 &&
+    snapshot.hours === 0 &&
+    snapshot.minutes === 0 &&
+    snapshot.seconds <= 10 &&
+    !snapshot.isReached;
+
+  const units =
+    snapshot.days > 0
+      ? [
+          { value: padTwo(snapshot.days), label: snapshot.days === 1 ? 'day' : 'days' },
+          { value: padTwo(snapshot.hours), label: snapshot.hours === 1 ? 'hour' : 'hours' },
+          { value: padTwo(snapshot.minutes), label: snapshot.minutes === 1 ? 'minute' : 'minutes' },
+          { value: padTwo(snapshot.seconds), label: snapshot.seconds === 1 ? 'second' : 'seconds' },
+        ]
+      : [
+          { value: padTwo(snapshot.hours), label: snapshot.hours === 1 ? 'hour' : 'hours' },
+          { value: padTwo(snapshot.minutes), label: snapshot.minutes === 1 ? 'minute' : 'minutes' },
+          { value: padTwo(snapshot.seconds), label: snapshot.seconds === 1 ? 'second' : 'seconds' },
+        ];
+
+  return (
+    <section
+      className={`scene scene-countdown${isExiting ? ' is-exiting' : ''}`}
+      aria-label="Countdown to 2027"
+    >
+      <SecretStar align="left" className="secret-countdown" />
+
+      <div className="countdown-inner">
+        <div className="countdown-moon-wrap">
+          <CrescentMoon size={64} className="moon-float" />
+        </div>
+
+        <p className="countdown-eyebrow">1 January 2027 · 12:00 AM IST</p>
+
+        <h1 className="countdown-heading">
+          Something beautiful is just around the corner.
+        </h1>
+
+        <div
+          className={`countdown-grid${isFinalTenSeconds ? ' is-imminent' : ''}`}
+          role="timer"
+          aria-live="off"
+          aria-label="Time remaining until 1 January 2027, 12:00 AM IST"
+        >
+          {units.map((unit, index) => (
+            <div key={unit.label.replace(/s$/, '')} className="countdown-unit-wrap">
+              {index > 0 && <span className="countdown-divider" aria-hidden="true" />}
+              <div className="countdown-unit">
+                <span className="countdown-value">{unit.value}</span>
+                <span className="countdown-label">{unit.label}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

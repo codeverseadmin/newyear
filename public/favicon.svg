@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#071326" />
+  <defs>
+    <mask id="crescent-mask">
+      <rect width="64" height="64" fill="black" />
+      <circle cx="30" cy="33" r="17" fill="white" />
+      <circle cx="37.5" cy="27.5" r="14.5" fill="black" />
+    </mask>
+    <linearGradient id="moon-gold" x1="14" y1="18" x2="42" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFAF0" />
+      <stop offset="60%" stop-color="#F2D79A" />
+      <stop offset="100%" stop-color="#D4B26E" />
+    </linearGradient>
+  </defs>
+  <circle cx="30" cy="33" r="17" fill="url(#moon-gold)" mask="url(#crescent-mask)" />
+  <path
+    d="M44 16 Q44.5 20.5 49 21 Q44.5 21.5 44 26 Q43.5 21.5 39 21 Q43.5 20.5 44 16 Z"
+    fill="#FFFAF0"
+    opacity="0.92"
+  />
+  <circle cx="17" cy="18" r="1" fill="#B8C3D8" opacity="0.65" />
+  <circle cx="49" cy="44" r="1.1" fill="#F2D79A" opacity="0.7" />
+</svg>
