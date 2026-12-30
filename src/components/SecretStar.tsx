@@ -4,10 +4,23 @@ import { OPENING_CONTENT } from '../data/journeyContent';
 interface SecretStarProps {
   className?: string;
   align?: 'left' | 'right';
+  onDiscover?: () => void;
 }
 
-export function SecretStar({ className = '', align = 'left' }: SecretStarProps) {
+export function SecretStar({
+  className = '',
+  align = 'left',
+  onDiscover,
+}: SecretStarProps) {
   const [revealed, setRevealed] = useState(false);
+
+  const handleToggle = () => {
+    setRevealed((prev) => {
+      const next = !prev;
+      if (next) onDiscover?.();
+      return next;
+    });
+  };
 
   return (
     <div className={`secret-star-anchor is-${align} ${className}`}>
@@ -16,7 +29,7 @@ export function SecretStar({ className = '', align = 'left' }: SecretStarProps) 
         className={`secret-star-btn${revealed ? ' is-open' : ''}`}
         aria-expanded={revealed}
         aria-label="A quiet star"
-        onClick={() => setRevealed((prev) => !prev)}
+        onClick={handleToggle}
       >
         <svg
           width="14"

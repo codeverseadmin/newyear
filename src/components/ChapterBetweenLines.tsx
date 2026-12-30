@@ -4,6 +4,8 @@ import { POEM_CONTENT, type PoemStanza } from '../data/journeyContent';
 interface ChapterBetweenLinesProps {
   replayKey: number;
   reducedMotion: boolean;
+  constellationLit: boolean;
+  onToggleConstellation: () => void;
   onPrev: () => void;
   onNext: () => void;
 }
@@ -47,7 +49,7 @@ function StanzaBlock({
           }
         }
       },
-      { threshold: 0.12, rootMargin: '0px 0px -4% 0px' },
+      { threshold: 0.08, rootMargin: '0px 0px -3% 0px' },
     );
 
     observer.observe(el);
@@ -59,9 +61,9 @@ function StanzaBlock({
       ref={ref}
       className={`poem-stanza${visible ? ' is-visible' : ''}`}
       style={
-        reducedMotion
+        reducedMotion || index >= 2
           ? undefined
-          : { transitionDelay: `${Math.min(index * 90, 220)}ms` }
+          : { transitionDelay: `${index * 110}ms` }
       }
     >
       {stanza.lines.map((line, lineIdx) => (
@@ -76,6 +78,8 @@ function StanzaBlock({
 export function ChapterBetweenLines({
   replayKey,
   reducedMotion,
+  constellationLit,
+  onToggleConstellation,
   onPrev,
   onNext,
 }: ChapterBetweenLinesProps) {
@@ -90,12 +94,29 @@ export function ChapterBetweenLines({
         <header className="chapter-header">
           <p className="chapter-eyebrow">{POEM_CONTENT.chapterLabel}</p>
           <h1 className="chapter-title">{POEM_CONTENT.title}</h1>
-          <p className="chapter-prelude">{POEM_CONTENT.prelude}</p>
-          <div className="celestial-divider" aria-hidden="true">
-            <span className="celestial-line" />
-            <span className="celestial-glyph">✦</span>
-            <span className="celestial-line" />
+          {POEM_CONTENT.prelude && (
+            <p className="chapter-prelude">{POEM_CONTENT.prelude}</p>
+          )}
+          <div className="celestial-divider">
+            <span className="celestial-line" aria-hidden="true" />
+            <button
+              type="button"
+              className={`celestial-constellation-btn${constellationLit ? ' is-lit' : ''}`}
+              aria-pressed={constellationLit}
+              aria-label="Illuminate hidden constellations"
+              onClick={onToggleConstellation}
+            >
+              ✦
+            </button>
+            <span className="celestial-line" aria-hidden="true" />
           </div>
+          <p
+            className={`constellation-whisper${constellationLit ? ' is-visible' : ''}`}
+            role="status"
+            aria-live="polite"
+          >
+            {POEM_CONTENT.satisfiedConstellationNote}
+          </p>
         </header>
 
         <div className="poem-body">
@@ -108,6 +129,12 @@ export function ChapterBetweenLines({
               replayKey={replayKey}
             />
           ))}
+        </div>
+
+        <div className="poem-end-mark" aria-hidden="true">
+          <span className="celestial-line" />
+          <span className="celestial-glyph">✦</span>
+          <span className="celestial-line" />
         </div>
 
         <p className="chapter-whisper">{POEM_CONTENT.closingNote}</p>

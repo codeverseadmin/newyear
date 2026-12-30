@@ -6,6 +6,7 @@ import { SecretStar } from './SecretStar';
 interface CountdownProps {
   snapshot: CountdownSnapshot;
   isExiting: boolean;
+  onSecretDiscover?: () => void;
   /** TEMPORARY TESTING CONTROL: Optional callback to preview post-countdown flow. */
   onSkipCountdown?: () => void;
 }
@@ -17,6 +18,7 @@ function padTwo(value: number): string {
 export function Countdown({
   snapshot,
   isExiting,
+  onSecretDiscover,
   onSkipCountdown,
 }: CountdownProps) {
   const isFinalTenSeconds =
@@ -45,7 +47,11 @@ export function Countdown({
       className={`scene scene-countdown${isExiting ? ' is-exiting' : ''}`}
       aria-label="Countdown to 2027"
     >
-      <SecretStar align="left" className="secret-countdown" />
+      <SecretStar
+        align="left"
+        className="secret-countdown"
+        onDiscover={onSecretDiscover}
+      />
 
       <div className="countdown-inner">
         <div className="countdown-moon-wrap">

@@ -5,13 +5,19 @@ interface Rocket {
   startY: number;
   targetX: number;
   targetY: number;
-  vx0: number;
-  vy0: number;
-  gravity: number;
+  curveOffset: number;
   age: number;
   duration: number;
   rgb: string;
+  isGrand: boolean;
   trail: Array<{ x: number; y: number }>;
+}
+
+interface DelayedSubBurst {
+  x: number;
+  y: number;
+  triggerAt: number;
+  rgb: string;
 }
 
 interface BurstParticle {
@@ -43,6 +49,11 @@ interface SkyBloom {
 interface InteractiveFireworksProps {
   surfaceTone: 'dark' | 'twilight' | 'light';
   reducedMotion: boolean;
+  celebrationTrigger?: number;
+  nextTapGrand?: boolean;
+  onTapLaunch?: () => void;
+  onLaunch?: () => void;
+  onBurst?: (isGrand: boolean) => void;
 }
 
 const DARK_PALETTE = [
@@ -60,7 +71,7 @@ const LIGHT_PALETTE = [
 ];
 
 const MAX_ROCKETS = 6;
-const MAX_PARTICLES = 420;
+const MAX_PARTICLES = 460;
 const INTERACTIVE_SELECTOR =
   'button, a, input, textarea, select, [role="button"], [data-no-firework]';
 
@@ -76,13 +87,33 @@ function pickPaletteColor(palette: string[], primaryRgb?: string): string {
 export function InteractiveFireworks({
   surfaceTone,
   reducedMotion,
+  celebrationTrigger = 0,
+  nextTapGrand = false,
+  onTapLaunch,
+  onLaunch,
+  onBurst,
 }: InteractiveFireworksProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const surfaceToneRef = useRef(surfaceTone);
   const reducedMotionRef = useRef(reducedMotion);
+  const nextTapGrandRef = useRef(nextTapGrand);
+  const onTapLaunchRef = useRef(onTapLaunch);
+  const onLaunchRef = useRef(onLaunch);
+  const onBurstRef = useRef(onBurst);
+  const celebrationFnRef = useRef<(() => void) | null>(null);
 
   surfaceToneRef.current = surfaceTone;
   reducedMotionRef.current = reducedMotion;
+  nextTapGrandRef.current = nextTapGrand;
+  onTapLaunchRef.current = onTapLaunch;
+  onLaunchRef.current = onLaunch;
+  onBurstRef.current = onBurst;
+
+  useEffect(() => {
+    if (celebrationTrigger > 0) {
+      celebrationFnRef.current?.();
+    }
+  }, [celebrationTrigger]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -110,8 +141,10 @@ export function InteractiveFireworks({
     const rockets: Rocket[] = [];
     const particles: BurstParticle[] = [];
     const blooms: SkyBloom[] = [];
+    const delayedBursts: DelayedSubBurst[] = [];
     const pointers = new Map<number, { x: number; y: number; time: number }>();
 
+    let tapCounter = 0;
     let rafId = 0;
     let lastTs = performance.now();
 
@@ -128,74 +161,51 @@ export function InteractiveFireworks({
     const spawnExhaust = (x: number, y: number, rgb: string) => {
       if (particles.length >= MAX_PARTICLES) return;
       particles.push({
-        x,
+        x: x + (Math.random() - 0.5) * 2.2,
         y,
         vx: (Math.random() - 0.5) * 0.45,
-        vy: 0.4 + Math.random() * 0.55,
-        alpha: 0.62,
+        vy: 0.45 + Math.random() * 0.65,
+        alpha: 0.68,
         decay: 0.032 + Math.random() * 0.018,
         drag: 0.94,
-        gravity: 0.015,
+        gravity: 0.016,
         rgb,
-        size: 0.85,
+        size: 0.75 + Math.random() * 0.45,
         isSecondary: true,
         twinklePhase: Math.random() * Math.PI * 2,
         trail: [],
       });
     };
 
-    const detonateAt = (x: number, y: number, primaryRgb: string) => {
+    const spawnSubBurst = (x: number, y: number, rgb: string) => {
       const palette = activePalette();
-      const scale = Math.min(1.25, Math.max(0.78, Math.min(width, height) / 480));
+      const count = 14;
+      enforceParticleBudget(count);
+      const scale = Math.min(1.05, Math.max(0.75, Math.min(width, height) / 500));
 
       blooms.push({
         x,
         y,
-        radius: Math.min(58, Math.max(36, width * 0.11)),
-        alpha: surfaceToneRef.current === 'light' ? 0.2 : 0.28,
-        decay: 0.014,
-        rgb: primaryRgb,
+        radius: 24,
+        alpha: surfaceToneRef.current === 'light' ? 0.14 : 0.22,
+        decay: 0.018,
+        rgb,
       });
 
-      const primaryCount = 52;
-      const secondaryCount = 24;
-      enforceParticleBudget(primaryCount + secondaryCount);
-
-      for (let i = 0; i < primaryCount; i++) {
-        const angle = (i / primaryCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
-        const shellLayer = 0.55 + Math.random() * 0.55;
-        const speed = (2.15 + Math.random() * 2.15) * scale * shellLayer;
-        particles.push({
-          x,
-          y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 0.35,
-          alpha: 0.98,
-          decay: 0.0068 + Math.random() * 0.0046,
-          drag: 0.966,
-          gravity: 0.028,
-          rgb: pickPaletteColor(palette, primaryRgb),
-          size: 1.1 + Math.random() * 0.75,
-          isSecondary: false,
-          twinklePhase: Math.random() * Math.PI * 2,
-          trail: [],
-        });
-      }
-
-      for (let i = 0; i < secondaryCount; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = (0.75 + Math.random() * 1.45) * scale;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+        const speed = (0.95 + Math.random() * 1.15) * scale;
         particles.push({
           x,
           y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed - 0.15,
-          alpha: 0.9,
-          decay: 0.009 + Math.random() * 0.006,
-          drag: 0.954,
-          gravity: 0.02,
-          rgb: i % 3 === 0 ? palette[3] : palette[1],
-          size: 0.8 + Math.random() * 0.45,
+          alpha: 0.92,
+          decay: 0.01 + Math.random() * 0.006,
+          drag: 0.956,
+          gravity: 0.022,
+          rgb: i % 2 === 0 ? palette[1] : rgb,
+          size: 0.8 + Math.random() * 0.55,
           isSecondary: true,
           twinklePhase: Math.random() * Math.PI * 2,
           trail: [],
@@ -203,20 +213,130 @@ export function InteractiveFireworks({
       }
     };
 
-    const launchTo = (targetX: number, targetY: number) => {
+    const detonateAt = (x: number, y: number, primaryRgb: string, isGrand: boolean, nowMs: number) => {
       const palette = activePalette();
-      const rgb = palette[Math.floor(Math.random() * palette.length)];
+      const scale = Math.min(1.28, Math.max(0.8, Math.min(width, height) / 470));
+
+      blooms.push({
+        x,
+        y,
+        radius: Math.min(isGrand ? 76 : 58, Math.max(38, width * (isGrand ? 0.14 : 0.11))),
+        alpha: surfaceToneRef.current === 'light' ? (isGrand ? 0.24 : 0.19) : isGrand ? 0.34 : 0.26,
+        decay: isGrand ? 0.011 : 0.014,
+        rgb: primaryRgb,
+      });
+
+      // Outer layered crown streaks (varied sizes)
+      const outerCount = isGrand ? 60 : 42;
+      const innerCount = isGrand ? 22 : 16;
+      const sparkleCount = isGrand ? 26 : 18;
+      enforceParticleBudget(outerCount + innerCount + sparkleCount);
+
+      for (let i = 0; i < outerCount; i++) {
+        const angle = (i / outerCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+        const speed = (2.1 + Math.random() * (isGrand ? 2.65 : 2.1)) * scale;
+        const tierSize = i % 3 === 0 ? 1.85 : i % 3 === 1 ? 1.35 : 0.95;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.38,
+          alpha: 0.98,
+          decay: (isGrand ? 0.0058 : 0.0068) + Math.random() * 0.0042,
+          drag: 0.967,
+          gravity: 0.028,
+          rgb: isGrand && i % 4 !== 0 ? palette[0] : pickPaletteColor(palette, primaryRgb),
+          size: tierSize,
+          isSecondary: false,
+          twinklePhase: Math.random() * Math.PI * 2,
+          trail: [],
+        });
+      }
+
+      // Inner layered filament ring
+      for (let i = 0; i < innerCount; i++) {
+        const angle = (i / innerCount) * Math.PI * 2 + Math.random() * 0.2;
+        const speed = (1.1 + Math.random() * 0.95) * scale;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.2,
+          alpha: 0.94,
+          decay: 0.0082 + Math.random() * 0.0045,
+          drag: 0.96,
+          gravity: 0.024,
+          rgb: i % 3 === 0 ? palette[3] : palette[1],
+          size: 0.85 + Math.random() * 0.45,
+          isSecondary: false,
+          twinklePhase: Math.random() * Math.PI * 2,
+          trail: [],
+        });
+      }
+
+      // Secondary twinkling embers
+      for (let i = 0; i < sparkleCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = (0.7 + Math.random() * 1.55) * scale;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.14,
+          alpha: 0.9,
+          decay: 0.009 + Math.random() * 0.006,
+          drag: 0.952,
+          gravity: 0.019,
+          rgb: i % 3 === 0 ? palette[3] : palette[1],
+          size: 0.72 + Math.random() * 0.45,
+          isSecondary: true,
+          twinklePhase: Math.random() * Math.PI * 2,
+          trail: [],
+        });
+      }
+
+      // Subtle secondary bursts on grand champagne celebrations
+      if (isGrand) {
+        const spread = Math.min(62, width * 0.13);
+        const offsets = [
+          [-spread, -spread * 0.45],
+          [spread, -spread * 0.35],
+          [0, -spread * 0.8],
+        ];
+        offsets.forEach(([ox, oy], idx) => {
+          const sx = Math.max(24, Math.min(width - 24, x + ox));
+          const sy = Math.max(24, Math.min(height - 24, y + oy));
+          delayedBursts.push({
+            x: sx,
+            y: sy,
+            triggerAt: nowMs + 220 + idx * 90,
+            rgb: idx === 1 ? palette[1] : palette[0],
+          });
+        });
+      }
+
+      onBurstRef.current?.(isGrand);
+    };
+
+    const launchTo = (targetX: number, targetY: number, forceGrand = false) => {
+      const palette = activePalette();
+      tapCounter += 1;
+      const isGrand = forceGrand || (tapCounter >= 4 && tapCounter % 5 === 0);
+      const rgb = isGrand
+        ? palette[0]
+        : palette[Math.floor(Math.random() * palette.length)];
 
       if (reducedMotionRef.current) {
         blooms.push({
           x: targetX,
           y: targetY,
-          radius: 28,
-          alpha: 0.36,
-          decay: 0.014,
+          radius: isGrand ? 36 : 28,
+          alpha: 0.38,
+          decay: 0.013,
           rgb,
           isReducedCue: true,
         });
+        onBurstRef.current?.(isGrand);
         ensureRunning();
         return;
       }
@@ -225,30 +345,38 @@ export function InteractiveFireworks({
         rockets.shift();
       }
 
-      const startY = height + 14;
-      const lateralDrift = (Math.random() - 0.5) * Math.min(76, width * 0.14);
+      const startY = height + 16;
+      const lateralDrift = (Math.random() - 0.5) * Math.min(72, width * 0.14);
       const startX = Math.max(20, Math.min(width - 20, targetX + lateralDrift));
-      const dy = Math.max(24, startY - targetY);
-      const duration = Math.min(44, Math.max(22, Math.round(dy / 16)));
-      const gravity = 0.14;
-      const vx0 = (targetX - startX) / duration;
-      const vy0 = -(dy / duration) - 0.5 * gravity * duration;
+      const dy = Math.max(28, startY - targetY);
+      const duration = Math.min(46, Math.max(24, Math.round(dy / 16)));
+      const curveOffset = (Math.random() - 0.5) * Math.min(24, width * 0.05);
 
       rockets.push({
         startX,
         startY,
         targetX,
         targetY,
-        vx0,
-        vy0,
-        gravity,
+        curveOffset,
         age: 0,
         duration,
         rgb,
+        isGrand,
         trail: [],
       });
 
+      onLaunchRef.current?.();
       ensureRunning();
+    };
+
+    celebrationFnRef.current = () => {
+      launchTo(width * 0.5, height * 0.28, true);
+      window.setTimeout(() => {
+        launchTo(width * 0.26, height * 0.24, true);
+      }, 220);
+      window.setTimeout(() => {
+        launchTo(width * 0.74, height * 0.22, true);
+      }, 440);
     };
 
     const frame = (now: number) => {
@@ -257,18 +385,33 @@ export function InteractiveFireworks({
 
       ctx.clearRect(0, 0, width, height);
 
+      // Process delayed secondary sub-bursts
+      for (let i = delayedBursts.length - 1; i >= 0; i--) {
+        if (now >= delayedBursts[i].triggerAt) {
+          const item = delayedBursts[i];
+          delayedBursts.splice(i, 1);
+          spawnSubBurst(item.x, item.y, item.rgb);
+        }
+      }
+
+      // Ascend rockets with natural acceleration-then-apex deceleration
       for (let i = rockets.length - 1; i >= 0; i--) {
         const r = rockets[i];
         r.age += dtFactor;
 
-        const t = Math.min(r.age, r.duration);
-        const x = r.startX + r.vx0 * t;
-        const y = r.startY + r.vy0 * t + 0.5 * r.gravity * t * t;
+        const p = Math.min(1, r.age / r.duration);
+        // Smooth ease-out cubic mimics rapid launch slowing gracefully toward apex
+        const eased = 1 - Math.pow(1 - p, 2.35);
+        const x =
+          r.startX +
+          (r.targetX - r.startX) * p +
+          Math.sin(p * Math.PI) * r.curveOffset;
+        const y = r.startY + (r.targetY - r.startY) * eased;
 
         r.trail.push({ x, y });
-        if (r.trail.length > 12) r.trail.shift();
+        if (r.trail.length > 14) r.trail.shift();
 
-        if (Math.random() < 0.72) {
+        if (Math.random() < 0.78) {
           spawnExhaust(x, y, r.rgb);
         }
 
@@ -276,9 +419,9 @@ export function InteractiveFireworks({
           for (let j = 1; j < r.trail.length; j++) {
             const p0 = r.trail[j - 1];
             const p1 = r.trail[j];
-            const segAlpha = (j / r.trail.length) * 0.65;
-            ctx.strokeStyle = `rgba(${r.rgb}, ${segAlpha})`;
-            ctx.lineWidth = 1.45;
+            const ratio = j / r.trail.length;
+            ctx.strokeStyle = `rgba(${r.rgb}, ${ratio * 0.72})`;
+            ctx.lineWidth = 0.8 + ratio * 1.15;
             ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.moveTo(p0.x, p0.y);
@@ -287,16 +430,25 @@ export function InteractiveFireworks({
           }
         }
 
-        ctx.fillStyle =
-          surfaceToneRef.current === 'light'
-            ? `rgba(${r.rgb}, 0.95)`
-            : 'rgba(255, 250, 240, 0.95)';
+        // Luminous rocket head aura + crisp core
+        const aura = ctx.createRadialGradient(x, y, 0, x, y, 9);
+        aura.addColorStop(0, `rgba(${r.rgb}, 0.45)`);
+        aura.addColorStop(1, `rgba(${r.rgb}, 0)`);
+        ctx.fillStyle = aura;
         ctx.beginPath();
-        ctx.arc(x, y, 1.75, 0, Math.PI * 2);
+        ctx.arc(x, y, 9, 0, Math.PI * 2);
         ctx.fill();
 
-        if (r.age >= r.duration) {
-          detonateAt(r.targetX, r.targetY, r.rgb);
+        ctx.fillStyle =
+          surfaceToneRef.current === 'light'
+            ? `rgba(${r.rgb}, 0.98)`
+            : 'rgba(255, 250, 240, 0.98)';
+        ctx.beginPath();
+        ctx.arc(x, y, r.isGrand ? 2.1 : 1.75, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (p >= 1) {
+          detonateAt(r.targetX, r.targetY, r.rgb, r.isGrand, now);
           rockets.splice(i, 1);
         }
       }
@@ -312,9 +464,9 @@ export function InteractiveFireworks({
         ctx.fill();
 
         if (b.isReducedCue) {
-          ctx.fillStyle = `rgba(${b.rgb}, ${Math.min(0.9, b.alpha * 2.2)})`;
+          ctx.fillStyle = `rgba(${b.rgb}, ${Math.min(0.92, b.alpha * 2.2)})`;
           ctx.beginPath();
-          ctx.arc(b.x, b.y, 2, 0, Math.PI * 2);
+          ctx.arc(b.x, b.y, 2.2, 0, Math.PI * 2);
           ctx.fill();
         }
 
@@ -330,7 +482,7 @@ export function InteractiveFireworks({
         const p = particles[i];
         if (!p.isSecondary) {
           p.trail.push({ x: p.x, y: p.y });
-          if (p.trail.length > 8) p.trail.shift();
+          if (p.trail.length > 9) p.trail.shift();
         }
 
         const drag = Math.pow(p.drag, dtFactor);
@@ -340,13 +492,13 @@ export function InteractiveFireworks({
         p.y += p.vy * dtFactor;
         p.alpha -= p.decay * dtFactor;
 
-        if (p.alpha <= 0.012 || p.y > height + 32) {
+        if (p.alpha <= 0.012 || p.y > height + 36) {
           particles.splice(i, 1);
           continue;
         }
 
         const twinkle = p.isSecondary
-          ? 0.58 + 0.42 * Math.sin(timeSec * 14 + p.twinklePhase)
+          ? 0.56 + 0.44 * Math.sin(timeSec * 14 + p.twinklePhase)
           : 1;
         const drawAlpha = Math.max(0, p.alpha * twinkle);
 
@@ -354,9 +506,9 @@ export function InteractiveFireworks({
           for (let j = 1; j < p.trail.length; j++) {
             const p0 = p.trail[j - 1];
             const p1 = p.trail[j];
-            const tailAlpha = (j / p.trail.length) * drawAlpha * 0.58;
-            ctx.strokeStyle = `rgba(${p.rgb}, ${tailAlpha})`;
-            ctx.lineWidth = 1.25;
+            const ratio = j / p.trail.length;
+            ctx.strokeStyle = `rgba(${p.rgb}, ${ratio * drawAlpha * 0.6})`;
+            ctx.lineWidth = Math.max(0.75, p.size * 0.72);
             ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.moveTo(p0.x, p0.y);
@@ -371,7 +523,12 @@ export function InteractiveFireworks({
         ctx.fill();
       }
 
-      if (rockets.length > 0 || particles.length > 0 || blooms.length > 0) {
+      if (
+        rockets.length > 0 ||
+        particles.length > 0 ||
+        blooms.length > 0 ||
+        delayedBursts.length > 0
+      ) {
         rafId = window.requestAnimationFrame(frame);
       } else {
         rafId = 0;
@@ -405,8 +562,23 @@ export function InteractiveFireworks({
 
       const dist = Math.hypot(event.clientX - start.x, event.clientY - start.y);
       const elapsed = performance.now() - start.time;
-      if (dist <= 12 && elapsed <= 450) {
-        launchTo(event.clientX, event.clientY);
+      if (dist <= 12 && elapsed <= 500) {
+        if (nextTapGrandRef.current) {
+          launchTo(event.clientX, event.clientY, true);
+          window.setTimeout(() => {
+            const leftX = Math.max(48, Math.min(width - 48, event.clientX - Math.min(96, width * 0.22)));
+            const leftY = Math.max(84, event.clientY - 36);
+            launchTo(leftX, leftY, true);
+          }, 220);
+          window.setTimeout(() => {
+            const rightX = Math.max(48, Math.min(width - 48, event.clientX + Math.min(96, width * 0.22)));
+            const rightY = Math.max(78, event.clientY - 48);
+            launchTo(rightX, rightY, true);
+          }, 430);
+          onTapLaunchRef.current?.();
+        } else {
+          launchTo(event.clientX, event.clientY);
+        }
       }
     };
 
