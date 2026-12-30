@@ -7,8 +7,6 @@ interface CountdownProps {
   snapshot: CountdownSnapshot;
   isExiting: boolean;
   onSecretDiscover?: () => void;
-  /** TEMPORARY TESTING CONTROL: Optional callback to preview post-countdown flow. */
-  onSkipCountdown?: () => void;
 }
 
 function padTwo(value: number): string {
@@ -19,7 +17,6 @@ export function Countdown({
   snapshot,
   isExiting,
   onSecretDiscover,
-  onSkipCountdown,
 }: CountdownProps) {
   const isFinalTenSeconds =
     snapshot.days === 0 &&
@@ -80,17 +77,6 @@ export function Countdown({
             </div>
           ))}
         </div>
-
-        {/* TEMPORARY TESTING CONTROL — remove before final public release */}
-        {onSkipCountdown && !snapshot.isReached && (
-          <button
-            type="button"
-            className="skip-countdown-button"
-            onClick={onSkipCountdown}
-          >
-            Skip countdown
-          </button>
-        )}
       </div>
     </section>
   );

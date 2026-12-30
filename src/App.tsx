@@ -116,12 +116,6 @@ export function App() {
     }, 420);
   };
 
-  // TEMPORARY TESTING CONTROL: Reuses the exact waiting->journey transition.
-  const handleSkipCountdown = () => {
-    if (phase !== 'waiting') return;
-    transitionToJourney('waiting');
-  };
-
   const navigateToChapter = (target: ChapterId) => {
     if (isChapterFading) return;
 
@@ -232,7 +226,6 @@ export function App() {
             snapshot={countdown}
             isExiting={exitingScene === 'waiting'}
             onSecretDiscover={sound.playStarWhisper}
-            onSkipCountdown={handleSkipCountdown}
           />
         )}
 
