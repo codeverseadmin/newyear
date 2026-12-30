@@ -1,3 +1,4 @@
+import { OPENING_CONTENT } from '../data/journeyContent';
 import { CrescentMoon } from './CrescentMoon';
 
 interface OpeningSceneProps {
@@ -16,15 +17,15 @@ export function OpeningScene({ isExiting, onEnter }: OpeningSceneProps) {
           <CrescentMoon size={88} className="moon-float" />
         </div>
 
-        <h1 className="opening-title">Hey you.</h1>
-        <p className="opening-subtitle">I saved a little moment for you.</p>
+        <h1 className="opening-title">{OPENING_CONTENT.greeting}</h1>
+        <p className="opening-subtitle">{OPENING_CONTENT.subtitle}</p>
 
         <button
           type="button"
           className="universe-button"
           onClick={onEnter}
         >
-          <span>Enter your little universe</span>
+          <span>{OPENING_CONTENT.ctaLabel}</span>
           <span className="universe-button-arrow" aria-hidden="true">
             →
           </span>

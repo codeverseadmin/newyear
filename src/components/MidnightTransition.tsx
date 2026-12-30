@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { OPENING_CONTENT } from '../data/journeyContent';
 import { Fireworks } from './Fireworks';
 
 interface MidnightTransitionProps {
@@ -33,7 +34,7 @@ export function MidnightTransition({
   }, [replayKey, reducedMotion]);
 
   return (
-    <section className="scene scene-midnight" aria-label="Midnight 2027">
+    <section className="scene scene-midnight" aria-label="Chapter I: The Beginning — 2027">
       <div className="midnight-glow" aria-hidden="true" />
 
       {reducedMotion ? (
@@ -47,9 +48,11 @@ export function MidnightTransition({
       )}
 
       <div className="midnight-content">
-        <h1 className={`midnight-year${stage >= 1 ? ' is-visible' : ''}`}>2027</h1>
+        <h1 className={`midnight-year${stage >= 1 ? ' is-visible' : ''}`}>
+          {OPENING_CONTENT.midnightYear}
+        </h1>
         <p className={`midnight-line${stage >= 2 ? ' is-visible' : ''}`}>
-          And just like that, another chapter begins...
+          {OPENING_CONTENT.midnightLine}
         </p>
 
         <div className={`midnight-cue-wrap${stage >= 3 ? ' is-visible' : ''}`}>
@@ -58,11 +61,14 @@ export function MidnightTransition({
             className="midnight-continue-btn"
             onClick={onContinue}
           >
-            <span>Read your letter</span>
-            <span className="midnight-arrow" aria-hidden="true">
-              ↓
+            <span>{OPENING_CONTENT.midnightContinueLabel}</span>
+            <span className="midnight-arrow-next" aria-hidden="true">
+              →
             </span>
           </button>
+          <p className="midnight-touch-note">
+            Touch anywhere in the sky to send up a spark.
+          </p>
         </div>
       </div>
     </section>

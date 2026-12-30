@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { OPENING_CONTENT } from '../data/journeyContent';
 
 interface SecretStarProps {
   className?: string;
@@ -37,7 +38,7 @@ export function SecretStar({ className = '', align = 'left' }: SecretStarProps) 
         role="status"
         aria-live="polite"
       >
-        <span>Some wishes are a little more personal. ✨</span>
+        <span>{OPENING_CONTENT.secretStarWhisper}</span>
       </div>
     </div>
   );

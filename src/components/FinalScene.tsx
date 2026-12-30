@@ -1,101 +1,95 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { FINAL_CHAPTER_CONTENT } from '../data/journeyContent';
+import { CrescentMoon } from './CrescentMoon';
 import { SecretStar } from './SecretStar';
 
 interface FinalSceneProps {
   replayKey: number;
   reducedMotion: boolean;
+  onPrev: () => void;
   onReplay: () => void;
 }
 
-export function FinalScene({ replayKey, reducedMotion, onReplay }: FinalSceneProps) {
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const [entered, setEntered] = useState<boolean>(() => reducedMotion);
+export function FinalScene({
+  replayKey,
+  reducedMotion,
+  onPrev,
+  onReplay,
+}: FinalSceneProps) {
   const [step, setStep] = useState<number>(() => (reducedMotion ? 6 : 0));
 
   useEffect(() => {
     if (reducedMotion) {
-      setEntered(true);
       setStep(6);
       return;
     }
 
-    setEntered(false);
     setStep(0);
-
-    const el = sectionRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setEntered(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setEntered(true);
-            observer.disconnect();
-            break;
-          }
-        }
-      },
-      { threshold: 0.24 },
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [reducedMotion, replayKey]);
-
-  useEffect(() => {
-    if (reducedMotion || !entered) return;
-
     const timers = [
-      window.setTimeout(() => setStep(1), 150),
-      window.setTimeout(() => setStep(2), 1150),
-      window.setTimeout(() => setStep(3), 2750),
-      window.setTimeout(() => setStep(4), 4050),
-      window.setTimeout(() => setStep(5), 4750),
-      window.setTimeout(() => setStep(6), 5400),
+      window.setTimeout(() => setStep(1), 160),
+      window.setTimeout(() => setStep(2), 950),
+      window.setTimeout(() => setStep(3), 1850),
+      window.setTimeout(() => setStep(4), 2750),
+      window.setTimeout(() => setStep(5), 3400),
+      window.setTimeout(() => setStep(6), 4050),
     ];
 
     return () => timers.forEach((id) => window.clearTimeout(id));
-  }, [entered, reducedMotion, replayKey]);
+  }, [reducedMotion, replayKey]);
 
   return (
     <section
-      ref={sectionRef}
-      className="scene scene-final"
-      aria-label="Closing thought"
+      className="scene scene-final chapter-stage"
+      aria-label="Chapter IV: A New Chapter"
     >
-      <SecretStar align="right" className="secret-final" />
+      <SecretStar align="right" className="secret-final-v2" />
 
       <div className="final-inner">
+        <div className={`final-moon-wrap${step >= 1 ? ' is-visible' : ''}`}>
+          <CrescentMoon size={52} className="moon-float" />
+        </div>
+
         <p className={`final-lead${step >= 1 ? ' is-visible' : ''}`}>
-          One last thing...
+          {FINAL_CHAPTER_CONTENT.lead}
         </p>
 
-        <p className={`final-statement${step >= 2 ? ' is-visible' : ''}`}>
-          Some people are simply a beautiful part of the story.
-        </p>
+        <h1 className={`final-statement${step >= 2 ? ' is-visible' : ''}`}>
+          {FINAL_CHAPTER_CONTENT.headline}
+        </h1>
 
-        <p className={`final-warmth${step >= 3 ? ' is-visible' : ''}`}>
-          I&apos;m glad you&apos;re part of mine.
-        </p>
+        {FINAL_CHAPTER_CONTENT.bodyLines.map((line, index) => (
+          <p
+            key={index}
+            className={`final-body-line${step >= 3 ? ' is-visible' : ''}`}
+          >
+            {line}
+          </p>
+        ))}
 
         <p className={`final-wish${step >= 4 ? ' is-visible' : ''}`}>
-          Happy New Year, Hey you. ✨
+          {FINAL_CHAPTER_CONTENT.closingWish}
         </p>
 
         <p className={`final-signature${step >= 5 ? ' is-visible' : ''}`}>
-          — Aritya
+          {FINAL_CHAPTER_CONTENT.signature}
         </p>
 
-        <div className={`final-actions${step >= 6 ? ' is-visible' : ''}`}>
+        <p className={`final-touch-hint${step >= 6 ? ' is-visible' : ''}`}>
+          {FINAL_CHAPTER_CONTENT.touchHint}
+        </p>
+
+        <div className={`final-actions-row${step >= 6 ? ' is-visible' : ''}`}>
+          <button type="button" className="chapter-link-btn" onClick={onPrev}>
+            <span aria-hidden="true">←</span>
+            <span>Little Things</span>
+          </button>
+
           <button
             type="button"
             className="replay-button"
             onClick={onReplay}
           >
-            <span>Replay this moment</span>
+            <span>{FINAL_CHAPTER_CONTENT.replayLabel}</span>
             <span aria-hidden="true">↺</span>
           </button>
         </div>

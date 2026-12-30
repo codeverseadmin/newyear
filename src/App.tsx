@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
+import { ChapterBetweenLines } from './components/ChapterBetweenLines';
+import { ChapterLittleThings } from './components/ChapterLittleThings';
+import { ChapterNav } from './components/ChapterNav';
 import { Countdown } from './components/Countdown';
 import { FinalScene } from './components/FinalScene';
-import { Letter } from './components/Letter';
+import { InteractiveFireworks } from './components/InteractiveFireworks';
 import { MidnightTransition } from './components/MidnightTransition';
 import { OpeningScene } from './components/OpeningScene';
 import { StarField } from './components/StarField';
+import { CHAPTERS, type ChapterId } from './data/journeyContent';
 import { hasMidnightPassed, useCountdown } from './hooks/useCountdown';
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion';
 
-type Phase = 'opening' | 'waiting' | 'experience';
+type Phase = 'opening' | 'waiting' | 'journey';
 
 export function App() {
   const reducedMotion = usePrefersReducedMotion();
@@ -16,112 +20,136 @@ export function App() {
 
   const [phase, setPhase] = useState<Phase>('opening');
   const [exitingScene, setExitingScene] = useState<'opening' | 'waiting' | null>(null);
+  const [currentChapter, setCurrentChapter] = useState<ChapterId>(1);
+  const [highestUnlocked, setHighestUnlocked] = useState<ChapterId>(1);
+  const [isChapterFading, setIsChapterFading] = useState(false);
   const [replayKey, setReplayKey] = useState(0);
-  const [isReplaying, setIsReplaying] = useState(false);
-  const [inTopSky, setInTopSky] = useState(true);
 
   const transitionTimerRef = useRef<number | undefined>(undefined);
-  const replayTimerRef = useRef<number | undefined>(undefined);
+  const chapterTimerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     return () => {
       if (transitionTimerRef.current !== undefined) {
         window.clearTimeout(transitionTimerRef.current);
       }
-      if (replayTimerRef.current !== undefined) {
-        window.clearTimeout(replayTimerRef.current);
+      if (chapterTimerRef.current !== undefined) {
+        window.clearTimeout(chapterTimerRef.current);
       }
     };
   }, []);
 
-  // Automatically transition from Scene 02 to Scene 03 when midnight arrives.
-  useEffect(() => {
-    if (phase !== 'waiting' || !countdown.isReached || exitingScene === 'waiting') {
-      return;
-    }
+  const transitionToJourney = (fromScene: 'opening' | 'waiting') => {
+    if (exitingScene !== null) return;
 
-    if (reducedMotion) {
+    const enterJourney = () => {
       window.scrollTo(0, 0);
-      setPhase('experience');
-      return;
-    }
-
-    setExitingScene('waiting');
-    transitionTimerRef.current = window.setTimeout(() => {
-      window.scrollTo(0, 0);
-      setPhase('experience');
+      setCurrentChapter(1);
+      setHighestUnlocked(1);
+      setPhase('journey');
       setExitingScene(null);
-    }, 520);
-  }, [phase, countdown.isReached, exitingScene, reducedMotion]);
-
-  // Track whether the user is in the upper midnight scene for subtle rising stardust.
-  useEffect(() => {
-    if (phase !== 'experience') {
-      setInTopSky(false);
-      return;
-    }
-
-    const updateTopSky = () => {
-      setInTopSky(window.scrollY < window.innerHeight * 0.65);
     };
 
-    updateTopSky();
-    window.addEventListener('scroll', updateTopSky, { passive: true });
-    return () => window.removeEventListener('scroll', updateTopSky);
-  }, [phase]);
+    if (reducedMotion) {
+      enterJourney();
+      return;
+    }
+
+    setExitingScene(fromScene);
+    transitionTimerRef.current = window.setTimeout(
+      enterJourney,
+      fromScene === 'waiting' ? 520 : 420,
+    );
+  };
+
+  // Automatically transition from Scene 02 countdown into Chapter I when midnight arrives.
+  useEffect(() => {
+    if (phase !== 'waiting' || !countdown.isReached || exitingScene !== null) {
+      return;
+    }
+
+    transitionToJourney('waiting');
+  }, [phase, countdown.isReached, exitingScene, reducedMotion]);
 
   const handleEnterUniverse = () => {
     if (exitingScene !== null) return;
 
-    const proceed = () => {
-      window.scrollTo(0, 0);
-      // Skip Scene 02 immediately if midnight has already passed.
-      setPhase(hasMidnightPassed() ? 'experience' : 'waiting');
-      setExitingScene(null);
-    };
+    if (hasMidnightPassed()) {
+      transitionToJourney('opening');
+      return;
+    }
 
     if (reducedMotion) {
-      proceed();
+      window.scrollTo(0, 0);
+      setPhase('waiting');
       return;
     }
 
     setExitingScene('opening');
-    transitionTimerRef.current = window.setTimeout(proceed, 420);
+    transitionTimerRef.current = window.setTimeout(() => {
+      window.scrollTo(0, 0);
+      setPhase('waiting');
+      setExitingScene(null);
+    }, 420);
   };
 
-  const handleContinueToLetter = () => {
-    const target = document.getElementById('letter-paper') ?? document.getElementById('letter-section');
-    if (!target) return;
-    target.scrollIntoView({
-      behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'start',
-    });
+  // TEMPORARY TESTING CONTROL: Reuses the exact waiting->journey transition.
+  const handleSkipCountdown = () => {
+    if (phase !== 'waiting') return;
+    transitionToJourney('waiting');
   };
 
-  const handleReplay = () => {
-    if (isReplaying) return;
+  const navigateToChapter = (target: ChapterId, incrementReplay = false) => {
+    if (isChapterFading) return;
+
+    const applyChapter = () => {
+      window.scrollTo(0, 0);
+      setCurrentChapter(target);
+      setHighestUnlocked((prev) => (target > prev ? target : prev));
+      if (incrementReplay) {
+        setReplayKey((prev) => prev + 1);
+      }
+      setIsChapterFading(false);
+    };
 
     if (reducedMotion) {
-      window.scrollTo(0, 0);
-      setReplayKey((prev) => prev + 1);
+      applyChapter();
       return;
     }
 
-    setIsReplaying(true);
-    replayTimerRef.current = window.setTimeout(() => {
-      window.scrollTo({ top: 0, behavior: 'auto' });
-      setReplayKey((prev) => prev + 1);
-      setIsReplaying(false);
-    }, 360);
+    setIsChapterFading(true);
+    chapterTimerRef.current = window.setTimeout(applyChapter, 320);
   };
 
+  const handleReplay = () => {
+    navigateToChapter(1, true);
+  };
+
+  const activeTheme =
+    phase === 'journey'
+      ? (CHAPTERS.find((c) => c.id === currentChapter)?.theme ?? 'dark')
+      : 'dark';
+
   return (
-    <div className="app-shell">
+    <div className={`app-shell theme-${activeTheme}`}>
       <StarField
-        brightened={phase === 'experience' && inTopSky}
-        dustActive={phase === 'experience' && inTopSky}
+        brightened={phase === 'journey' && currentChapter === 1}
+        dustActive={phase === 'journey' && currentChapter === 1}
         reducedMotion={reducedMotion}
       />
+
+      <InteractiveFireworks
+        surfaceTone={activeTheme}
+        reducedMotion={reducedMotion}
+      />
+
+      {phase === 'journey' && (
+        <ChapterNav
+          currentChapter={currentChapter}
+          highestUnlocked={highestUnlocked}
+          onSelectChapter={(chapter) => navigateToChapter(chapter)}
+        />
+      )}
 
       <main className="scene-layer">
         {phase === 'opening' && (
@@ -135,22 +163,46 @@ export function App() {
           <Countdown
             snapshot={countdown}
             isExiting={exitingScene === 'waiting'}
+            onSkipCountdown={handleSkipCountdown}
           />
         )}
 
-        {phase === 'experience' && (
-          <div className={`experience-flow${isReplaying ? ' is-replaying' : ''}`}>
-            <MidnightTransition
-              replayKey={replayKey}
-              reducedMotion={reducedMotion}
-              onContinue={handleContinueToLetter}
-            />
-            <Letter replayKey={replayKey} reducedMotion={reducedMotion} />
-            <FinalScene
-              replayKey={replayKey}
-              reducedMotion={reducedMotion}
-              onReplay={handleReplay}
-            />
+        {phase === 'journey' && (
+          <div className={`journey-stage${isChapterFading ? ' is-fading' : ''}`}>
+            {currentChapter === 1 && (
+              <MidnightTransition
+                replayKey={replayKey}
+                reducedMotion={reducedMotion}
+                onContinue={() => navigateToChapter(2)}
+              />
+            )}
+
+            {currentChapter === 2 && (
+              <ChapterBetweenLines
+                replayKey={replayKey}
+                reducedMotion={reducedMotion}
+                onPrev={() => navigateToChapter(1)}
+                onNext={() => navigateToChapter(3)}
+              />
+            )}
+
+            {currentChapter === 3 && (
+              <ChapterLittleThings
+                replayKey={replayKey}
+                reducedMotion={reducedMotion}
+                onPrev={() => navigateToChapter(2)}
+                onNext={() => navigateToChapter(4)}
+              />
+            )}
+
+            {currentChapter === 4 && (
+              <FinalScene
+                replayKey={replayKey}
+                reducedMotion={reducedMotion}
+                onPrev={() => navigateToChapter(3)}
+                onReplay={handleReplay}
+              />
+            )}
           </div>
         )}
       </main>

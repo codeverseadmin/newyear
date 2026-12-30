@@ -1,3 +1,4 @@
+import { OPENING_CONTENT } from '../data/journeyContent';
 import type { CountdownSnapshot } from '../hooks/useCountdown';
 import { CrescentMoon } from './CrescentMoon';
 import { SecretStar } from './SecretStar';
@@ -5,13 +6,19 @@ import { SecretStar } from './SecretStar';
 interface CountdownProps {
   snapshot: CountdownSnapshot;
   isExiting: boolean;
+  /** TEMPORARY TESTING CONTROL: Optional callback to preview post-countdown flow. */
+  onSkipCountdown?: () => void;
 }
 
 function padTwo(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-export function Countdown({ snapshot, isExiting }: CountdownProps) {
+export function Countdown({
+  snapshot,
+  isExiting,
+  onSkipCountdown,
+}: CountdownProps) {
   const isFinalTenSeconds =
     snapshot.days === 0 &&
     snapshot.hours === 0 &&
@@ -45,10 +52,10 @@ export function Countdown({ snapshot, isExiting }: CountdownProps) {
           <CrescentMoon size={64} className="moon-float" />
         </div>
 
-        <p className="countdown-eyebrow">1 January 2027 · 12:00 AM IST</p>
+        <p className="countdown-eyebrow">{OPENING_CONTENT.countdownEyebrow}</p>
 
         <h1 className="countdown-heading">
-          Something beautiful is just around the corner.
+          {OPENING_CONTENT.countdownHeading}
         </h1>
 
         <div
@@ -67,6 +74,17 @@ export function Countdown({ snapshot, isExiting }: CountdownProps) {
             </div>
           ))}
         </div>
+
+        {/* TEMPORARY TESTING CONTROL — remove before final public release */}
+        {onSkipCountdown && !snapshot.isReached && (
+          <button
+            type="button"
+            className="skip-countdown-button"
+            onClick={onSkipCountdown}
+          >
+            Skip countdown
+          </button>
+        )}
       </div>
     </section>
   );
