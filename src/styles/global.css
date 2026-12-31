@@ -506,26 +506,6 @@ button:focus-visible {
   transform: translateY(-0.45rem);
 }
 
-/* TEMPORARY TESTING CONTROL — keep during local Milestone development */
-.skip-countdown-button {
-  margin-top: clamp(2.25rem, 6vh, 3rem);
-  min-height: 44px;
-  padding: 0.5rem 1.05rem;
-  border-radius: 999px;
-  border: 1px solid rgba(184, 195, 216, 0.16);
-  color: rgba(184, 195, 216, 0.58);
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  transition: color 240ms ease, border-color 240ms ease;
-}
-
-@media (hover: hover) {
-  .skip-countdown-button:hover {
-    color: rgba(255, 250, 240, 0.88);
-    border-color: rgba(242, 215, 154, 0.36);
-  }
-}
-
 /* -------------------------------------------
    Chapter I — Midnight Transition
 ------------------------------------------- */
