@@ -1,6 +1,6 @@
 interface SoundToggleProps {
   enabled: boolean;
-  theme: 'dark' | 'twilight' | 'light';
+  theme: 'dark' | 'twilight' | 'light' | 'midnight';
   onToggle: () => void;
 }
 

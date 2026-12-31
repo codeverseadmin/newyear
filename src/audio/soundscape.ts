@@ -354,6 +354,47 @@ export class CelestialSoundscape {
     this.playTone(1567.98, now + 0.09, 1.45, 0.016);
   }
 
+  public playMidnightDiscovery() {
+    if (!this.isActive() || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    [369.99, 554.37, 880.0].forEach((freq, idx) => {
+      this.playTone(freq, now + idx * 0.14, 2.0, 0.028);
+    });
+  }
+
+  public playPuzzleNote(step: number, valid: boolean) {
+    if (!this.isActive() || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (!valid) {
+      this.playTone(246.94, now, 0.45, 0.014);
+      return;
+    }
+    const notes = [587.33, 659.25, 739.99, 880.0, 1174.66];
+    const freq = notes[Math.min(notes.length - 1, Math.max(0, step))];
+    this.playTone(freq, now, step === 4 ? 2.1 : 1.45, 0.03);
+    if (step === 4) {
+      this.playTone(1479.98, now + 0.14, 2.2, 0.022);
+    }
+  }
+
+  public playMessageChime(index: number) {
+    if (!this.isActive() || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const notes = [739.99, 880.0, 987.77, 1108.73, 1318.51];
+    const base = notes[index % notes.length];
+    this.playTone(base, now, 1.4, 0.022);
+    this.playTone(base * 1.5, now + 0.08, 1.5, 0.014);
+  }
+
+  public playMidnightFinaleCelebration() {
+    if (!this.isActive() || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const arc = [220.0, 293.66, 369.99, 440.0, 554.37, 659.25, 880.0, 1174.66];
+    arc.forEach((freq, idx) => {
+      this.playTone(freq, now + 0.12 + idx * 0.16, 2.8, 0.036);
+    });
+  }
+
   public dispose() {
     this.enabled = false;
     this.stopAmbience();

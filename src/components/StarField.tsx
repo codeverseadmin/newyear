@@ -46,6 +46,7 @@ interface StarFieldProps {
   brightened?: boolean;
   dustActive?: boolean;
   constellationLit?: boolean;
+  mode?: 'universe' | 'midnight';
   reducedMotion: boolean;
 }
 
@@ -136,19 +137,23 @@ export function StarField({
   brightened = false,
   dustActive = false,
   constellationLit = false,
+  mode = 'universe',
   reducedMotion,
 }: StarFieldProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const brightenedRef = useRef(brightened);
   const dustActiveRef = useRef(dustActive);
   const constellationLitRef = useRef(constellationLit);
+  const modeRef = useRef(mode);
   const illuminationRef = useRef(brightened ? 1 : 0);
   const dustFadeRef = useRef(dustActive ? 1 : 0);
   const constellationBoostRef = useRef(constellationLit ? 1 : 0);
+  const midnightMixRef = useRef(mode === 'midnight' ? 1 : 0);
 
   brightenedRef.current = brightened;
   dustActiveRef.current = dustActive;
   constellationLitRef.current = constellationLit;
+  modeRef.current = mode;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -209,6 +214,10 @@ export function StarField({
       constellationBoostRef.current +=
         (targetConst - constellationBoostRef.current) * Math.min(1, dtMs * 0.0025);
 
+      const targetMidnight = modeRef.current === 'midnight' ? 1 : 0;
+      midnightMixRef.current +=
+        (targetMidnight - midnightMixRef.current) * Math.min(1, dtMs * 0.0028);
+
       if (!reducedMotion) {
         curPx += (targetPx - curPx) * Math.min(1, dtMs * 0.004);
         curPy += (targetPy - curPy) * Math.min(1, dtMs * 0.004);
@@ -216,6 +225,7 @@ export function StarField({
 
       const illum = illuminationRef.current;
       const constBoost = constellationBoostRef.current;
+      const midnightMix = midnightMixRef.current;
 
       // Soft breathing atmospheric zenith glow
       if (!reducedMotion) {
@@ -228,10 +238,51 @@ export function StarField({
           height * 0.3,
           Math.max(width, height) * 0.55,
         );
-        atmo.addColorStop(0, `rgba(38, 62, 108, ${breath + illum * 0.06})`);
-        atmo.addColorStop(1, 'rgba(7, 19, 38, 0)');
+        const glowRgb = midnightMix > 0.4 ? '216, 180, 106' : '38, 62, 108';
+        const glowAlpha =
+          midnightMix > 0.4
+            ? (0.018 + 0.012 * Math.sin(timeSec * 0.34)) * midnightMix
+            : breath + illum * 0.06;
+        atmo.addColorStop(0, `rgba(${glowRgb}, ${glowAlpha})`);
+        atmo.addColorStop(1, 'rgba(5, 5, 5, 0)');
         ctx.fillStyle = atmo;
         ctx.fillRect(0, 0, width, height);
+      }
+
+      // Subtle aurora silk veil & celestial rings in Midnight mode
+      if (midnightMix > 0.04) {
+        const drift = reducedMotion ? 0 : Math.sin(timeSec * 0.22) * width * 0.08;
+        const aurora = ctx.createLinearGradient(
+          width * 0.1 + drift,
+          height * 0.04,
+          width * 0.9 - drift,
+          height * 0.48,
+        );
+        aurora.addColorStop(0, 'rgba(199, 203, 212, 0)');
+        aurora.addColorStop(0.32, `rgba(199, 203, 212, ${0.032 * midnightMix})`);
+        aurora.addColorStop(0.62, `rgba(216, 180, 106, ${0.036 * midnightMix})`);
+        aurora.addColorStop(1, 'rgba(11, 11, 18, 0)');
+        ctx.fillStyle = aurora;
+        ctx.fillRect(0, 0, width, height * 0.65);
+
+        const cx = width * 0.5 + curPx * 0.35;
+        const cy = height * 0.42 + curPy * 0.35;
+        const minSide = Math.min(width, height);
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(reducedMotion ? 0.18 : 0.18 + timeSec * 0.015);
+        ctx.strokeStyle = `rgba(216, 180, 106, ${0.055 * midnightMix})`;
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, minSide * 0.44, minSide * 0.2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(199, 203, 212, ${0.04 * midnightMix})`;
+        ctx.rotate(-0.42);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, minSide * 0.58, minSide * 0.28, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
 
       // Subtle constellation formations

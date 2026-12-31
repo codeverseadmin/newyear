@@ -10,6 +10,7 @@ interface FinalSceneProps {
   onFinaleAwaitingChange: (awaiting: boolean) => void;
   onReplayCelebration: () => void;
   onSecretDiscover?: () => void;
+  onOpenMidnightSecret?: () => void;
   onPrev: () => void;
 }
 
@@ -22,6 +23,7 @@ export function FinalScene({
   onFinaleAwaitingChange,
   onReplayCelebration,
   onSecretDiscover,
+  onOpenMidnightSecret,
   onPrev,
 }: FinalSceneProps) {
   const [headerRevealed, setHeaderRevealed] = useState(reducedMotion);
@@ -169,9 +171,10 @@ export function FinalScene({
       aria-label="Chapter IV — A New Chapter"
     >
       <SecretStar
-      align="right"
+        align="right"
         className="secret-final-v2"
         onDiscover={onSecretDiscover}
+        onEnterMidnight={onOpenMidnightSecret}
       />
 
       <header

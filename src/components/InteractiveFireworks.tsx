@@ -46,10 +46,20 @@ interface SkyBloom {
   isReducedCue?: boolean;
 }
 
+interface CelestialRingWave {
+  x: number;
+  y: number;
+  radius: number;
+  maxRadius: number;
+  alpha: number;
+  rgb: string;
+}
+
 interface InteractiveFireworksProps {
-  surfaceTone: 'dark' | 'twilight' | 'light';
+  surfaceTone: 'dark' | 'twilight' | 'light' | 'midnight';
   reducedMotion: boolean;
   celebrationTrigger?: number;
+  midnightFinaleTrigger?: number;
   nextTapGrand?: boolean;
   onTapLaunch?: () => void;
   onLaunch?: () => void;
@@ -70,6 +80,13 @@ const LIGHT_PALETTE = [
   '88, 110, 154',  // Muted twilight slate
 ];
 
+const MIDNIGHT_PALETTE = [
+  '216, 180, 106', // Champagne gold #D8B46A
+  '244, 240, 232', // Warm ivory #F4F0E8
+  '199, 203, 212', // Moon silver #C7CBD4
+  '232, 206, 146', // Pale star gold
+];
+
 const MAX_ROCKETS = 6;
 const MAX_PARTICLES = 460;
 const INTERACTIVE_SELECTOR =
@@ -88,6 +105,7 @@ export function InteractiveFireworks({
   surfaceTone,
   reducedMotion,
   celebrationTrigger = 0,
+  midnightFinaleTrigger = 0,
   nextTapGrand = false,
   onTapLaunch,
   onLaunch,
@@ -101,6 +119,7 @@ export function InteractiveFireworks({
   const onLaunchRef = useRef(onLaunch);
   const onBurstRef = useRef(onBurst);
   const celebrationFnRef = useRef<(() => void) | null>(null);
+  const midnightFinaleFnRef = useRef<(() => void) | null>(null);
 
   surfaceToneRef.current = surfaceTone;
   reducedMotionRef.current = reducedMotion;
@@ -114,6 +133,12 @@ export function InteractiveFireworks({
       celebrationFnRef.current?.();
     }
   }, [celebrationTrigger]);
+
+  useEffect(() => {
+    if (midnightFinaleTrigger > 0) {
+      midnightFinaleFnRef.current?.();
+    }
+  }, [midnightFinaleTrigger]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -141,15 +166,29 @@ export function InteractiveFireworks({
     const rockets: Rocket[] = [];
     const particles: BurstParticle[] = [];
     const blooms: SkyBloom[] = [];
+    const rings: CelestialRingWave[] = [];
     const delayedBursts: DelayedSubBurst[] = [];
     const pointers = new Map<number, { x: number; y: number; time: number }>();
+    const pendingTimers: number[] = [];
+
+    const scheduleTimeout = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(() => {
+        const idx = pendingTimers.indexOf(id);
+        if (idx >= 0) pendingTimers.splice(idx, 1);
+        fn();
+      }, ms);
+      pendingTimers.push(id);
+    };
 
     let tapCounter = 0;
     let rafId = 0;
     let lastTs = performance.now();
 
-    const activePalette = () =>
-      surfaceToneRef.current === 'light' ? LIGHT_PALETTE : DARK_PALETTE;
+    const activePalette = () => {
+      if (surfaceToneRef.current === 'light') return LIGHT_PALETTE;
+      if (surfaceToneRef.current === 'midnight') return MIDNIGHT_PALETTE;
+      return DARK_PALETTE;
+    };
 
     const enforceParticleBudget = (incomingCount: number) => {
       const overflow = particles.length + incomingCount - MAX_PARTICLES;
@@ -297,6 +336,16 @@ export function InteractiveFireworks({
 
       // Subtle secondary bursts on grand champagne celebrations
       if (isGrand) {
+        if (surfaceToneRef.current === 'midnight') {
+          rings.push({
+            x,
+            y,
+            radius: 10,
+            maxRadius: Math.min(130, width * 0.24),
+            alpha: 0.45,
+            rgb: palette[2],
+          });
+        }
         const spread = Math.min(62, width * 0.13);
         const offsets = [
           [-spread, -spread * 0.45],
@@ -371,12 +420,52 @@ export function InteractiveFireworks({
 
     celebrationFnRef.current = () => {
       launchTo(width * 0.5, height * 0.28, true);
-      window.setTimeout(() => {
+      scheduleTimeout(() => {
         launchTo(width * 0.26, height * 0.24, true);
       }, 220);
-      window.setTimeout(() => {
+      scheduleTimeout(() => {
         launchTo(width * 0.74, height * 0.22, true);
       }, 440);
+    };
+
+    midnightFinaleFnRef.current = () => {
+      const cx = width * 0.5;
+      const cy = height * 0.34;
+      rings.push({
+        x: cx,
+        y: cy,
+        radius: 12,
+        maxRadius: Math.min(210, width * 0.42),
+        alpha: 0.55,
+        rgb: MIDNIGHT_PALETTE[0],
+      });
+      launchTo(cx, cy, true);
+      const waveOffsets: Array<[number, number, number]> = [
+        [0.24, 0.28, 320],
+        [0.76, 0.26, 560],
+        [0.36, 0.2, 920],
+        [0.65, 0.22, 1220],
+      ];
+      for (const [rx, ry, delay] of waveOffsets) {
+        scheduleTimeout(() => {
+          if (surfaceToneRef.current === 'midnight') {
+            launchTo(width * rx, height * ry, true);
+          }
+        }, delay);
+      }
+      scheduleTimeout(() => {
+        if (surfaceToneRef.current === 'midnight') {
+          rings.push({
+            x: cx,
+            y: cy,
+            radius: 18,
+            maxRadius: Math.min(260, width * 0.52),
+            alpha: 0.42,
+            rgb: MIDNIGHT_PALETTE[2],
+          });
+          ensureRunning();
+        }
+      }, 1150);
     };
 
     const frame = (now: number) => {
@@ -476,6 +565,21 @@ export function InteractiveFireworks({
         }
       }
 
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const ring = rings[i];
+        ring.radius += 1.65 * dtFactor;
+        ring.alpha -= 0.0075 * dtFactor;
+        if (ring.alpha <= 0.01 || ring.radius >= ring.maxRadius) {
+          rings.splice(i, 1);
+          continue;
+        }
+        ctx.strokeStyle = `rgba(${ring.rgb}, ${ring.alpha})`;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       const timeSec = now * 0.001;
 
       for (let i = particles.length - 1; i >= 0; i--) {
@@ -527,6 +631,7 @@ export function InteractiveFireworks({
         rockets.length > 0 ||
         particles.length > 0 ||
         blooms.length > 0 ||
+        rings.length > 0 ||
         delayedBursts.length > 0
       ) {
         rafId = window.requestAnimationFrame(frame);
@@ -592,6 +697,9 @@ export function InteractiveFireworks({
     window.addEventListener('pointercancel', onPointerCancel, { passive: true });
 
     return () => {
+      for (const id of pendingTimers) {
+        window.clearTimeout(id);
+      }
       if (rafId !== 0) {
         window.cancelAnimationFrame(rafId);
       }

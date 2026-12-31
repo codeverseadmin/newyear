@@ -12,6 +12,10 @@ export interface SoundControls {
   playFireworkLaunch: () => void;
   playFireworkBurst: (isGrand?: boolean) => void;
   playStarWhisper: () => void;
+  playMidnightDiscovery: () => void;
+  playPuzzleNote: (step: number, valid: boolean) => void;
+  playMessageChime: (index: number) => void;
+  playMidnightFinaleCelebration: () => void;
 }
 
 export function useSoundscape(reducedMotion: boolean): SoundControls {
@@ -111,6 +115,22 @@ export function useSoundscape(reducedMotion: boolean): SoundControls {
     engineRef.current?.playStarWhisper();
   }, []);
 
+  const playMidnightDiscovery = useCallback(() => {
+    engineRef.current?.playMidnightDiscovery();
+  }, []);
+
+  const playPuzzleNote = useCallback((step: number, valid: boolean) => {
+    engineRef.current?.playPuzzleNote(step, valid);
+  }, []);
+
+  const playMessageChime = useCallback((index: number) => {
+    engineRef.current?.playMessageChime(index);
+  }, []);
+
+  const playMidnightFinaleCelebration = useCallback(() => {
+    engineRef.current?.playMidnightFinaleCelebration();
+  }, []);
+
   return {
     soundEnabled,
     toggleSound,
@@ -119,5 +139,9 @@ export function useSoundscape(reducedMotion: boolean): SoundControls {
     playFireworkLaunch,
     playFireworkBurst,
     playStarWhisper,
+    playMidnightDiscovery,
+    playPuzzleNote,
+    playMessageChime,
+    playMidnightFinaleCelebration,
   };
 }

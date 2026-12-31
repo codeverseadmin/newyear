@@ -9,6 +9,8 @@ import {
 import { Countdown } from './components/Countdown';
 import { FinalScene } from './components/FinalScene';
 import { InteractiveFireworks } from './components/InteractiveFireworks';
+import { MidnightChapter } from './components/midnight/MidnightChapter';
+import { SecretDiscovery } from './components/midnight/SecretDiscovery';
 import { MidnightTransition } from './components/MidnightTransition';
 import { OpeningScene } from './components/OpeningScene';
 import { SoundToggle } from './components/SoundToggle';
@@ -19,6 +21,7 @@ import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion';
 import { useSoundscape } from './hooks/useSoundscape';
 
 type Phase = 'opening' | 'waiting' | 'journey';
+type MidnightStage = 'none' | 'discovering' | 'active';
 
 function getTransitionKind(from: ChapterId, to: ChapterId): TransitionKind {
   if (from === 1 && to === 2) return 'celestial-lift';
@@ -42,6 +45,8 @@ export function App() {
   const [transitionKey, setTransitionKey] = useState(0);
   const [transitionKind, setTransitionKind] = useState<TransitionKind>('soft-dissolve');
   const [celebrationTrigger, setCelebrationTrigger] = useState(0);
+  const [midnightFinaleTrigger, setMidnightFinaleTrigger] = useState(0);
+  const [midnightStage, setMidnightStage] = useState<MidnightStage>('none');
   const [finaleAwaitingTap, setFinaleAwaitingTap] = useState(false);
   const [finaleTapSignal, setFinaleTapSignal] = useState(0);
   const [replayKey] = useState(0);
@@ -116,6 +121,12 @@ export function App() {
     }, 420);
   };
 
+  // TEMPORARY TESTING CONTROL: Reuses the exact waiting->journey transition.
+  const handleSkipCountdown = () => {
+    if (phase !== 'waiting') return;
+    transitionToJourney('waiting');
+  };
+
   const navigateToChapter = (target: ChapterId) => {
     if (isChapterFading) return;
 
@@ -169,17 +180,42 @@ export function App() {
     });
   };
 
-  const activeTheme =
-    phase === 'journey'
-      ? (CHAPTERS.find((c) => c.id === currentChapter)?.theme ?? 'dark')
-      : 'dark';
+  const handleOpenMidnightSecret = () => {
+    setFinaleAwaitingTap(false);
+    setMidnightStage('discovering');
+    sound.playMidnightDiscovery();
+  };
+
+  const handleEnterUnknown = () => {
+    window.scrollTo(0, 0);
+    setMidnightStage('active');
+    sound.playMidnightCelebration();
+  };
+
+  const handleExitMidnight = () => {
+    window.scrollTo(0, 0);
+    setMidnightStage('none');
+  };
+
+  const handleTriggerMidnightFinale = () => {
+    setMidnightFinaleTrigger((c) => c + 1);
+    sound.playMidnightFinaleCelebration();
+  };
+
+  const activeTheme: 'dark' | 'twilight' | 'light' | 'midnight' =
+    midnightStage !== 'none'
+      ? 'midnight'
+      : phase === 'journey'
+        ? (CHAPTERS.find((c) => c.id === currentChapter)?.theme ?? 'dark')
+        : 'dark';
 
   return (
     <div className={`app-shell theme-${activeTheme}`}>
       <StarField
         brightened={phase === 'journey' && currentChapter === 1}
-        dustActive={phase === 'journey' && currentChapter === 1}
-        constellationLit={constellationLit}
+        dustActive={(phase === 'journey' && currentChapter === 1) || midnightStage === 'active'}
+        constellationLit={constellationLit || midnightStage !== 'none'}
+        mode={midnightStage !== 'none' ? 'midnight' : 'universe'}
         reducedMotion={reducedMotion}
       />
 
@@ -187,7 +223,13 @@ export function App() {
         surfaceTone={activeTheme}
         reducedMotion={reducedMotion}
         celebrationTrigger={celebrationTrigger}
-        nextTapGrand={phase === 'journey' && currentChapter === 4 && finaleAwaitingTap}
+        midnightFinaleTrigger={midnightFinaleTrigger}
+        nextTapGrand={
+          midnightStage === 'none' &&
+          phase === 'journey' &&
+          currentChapter === 4 &&
+          finaleAwaitingTap
+        }
         onTapLaunch={handleFinaleTapLaunch}
         onLaunch={sound.playFireworkLaunch}
         onBurst={sound.playFireworkBurst}
@@ -205,7 +247,7 @@ export function App() {
         onToggle={sound.toggleSound}
       />
 
-      {phase === 'journey' && (
+      {phase === 'journey' && midnightStage === 'none' && (
         <ChapterNav
           currentChapter={currentChapter}
           highestUnlocked={highestUnlocked}
@@ -213,64 +255,87 @@ export function App() {
         />
       )}
 
+      {midnightStage === 'discovering' && (
+        <SecretDiscovery
+          reducedMotion={reducedMotion}
+          onEnterUnknown={handleEnterUnknown}
+          onCancel={handleExitMidnight}
+        />
+      )}
+
       <main className="scene-layer">
-        {phase === 'opening' && (
-          <OpeningScene
-            isExiting={exitingScene === 'opening'}
-            onEnter={handleEnterUniverse}
+        {midnightStage === 'active' ? (
+          <MidnightChapter
+            reducedMotion={reducedMotion}
+            onPuzzleSound={sound.playPuzzleNote}
+            onMessageSound={sound.playMessageChime}
+            onTriggerFinaleCelebration={handleTriggerMidnightFinale}
+            onExit={handleExitMidnight}
           />
-        )}
-
-        {phase === 'waiting' && (
-          <Countdown
-            snapshot={countdown}
-            isExiting={exitingScene === 'waiting'}
-            onSecretDiscover={sound.playStarWhisper}
-          />
-        )}
-
-        {phase === 'journey' && (
-          <div className={`journey-stage${isChapterFading ? ' is-fading' : ''}`}>
-            {currentChapter === 1 && (
-              <MidnightTransition
-                replayKey={replayKey}
-                reducedMotion={reducedMotion}
-                onContinue={() => navigateToChapter(2)}
+        ) : (
+          <>
+            {phase === 'opening' && (
+              <OpeningScene
+                isExiting={exitingScene === 'opening'}
+                onEnter={handleEnterUniverse}
               />
             )}
 
-            {currentChapter === 2 && (
-              <ChapterBetweenLines
-                replayKey={replayKey}
-                reducedMotion={reducedMotion}
-                constellationLit={constellationLit}
-                onToggleConstellation={handleToggleConstellation}
-                onPrev={() => navigateToChapter(1)}
-                onNext={() => navigateToChapter(3)}
-              />
-            )}
-
-            {currentChapter === 3 && (
-              <ChapterLittleThings
-                replayKey={replayKey}
-                reducedMotion={reducedMotion}
-                onPrev={() => navigateToChapter(2)}
-                onNext={() => navigateToChapter(4)}
-              />
-            )}
-
-            {currentChapter === 4 && (
-              <FinalScene
-                reducedMotion={reducedMotion}
-                allChaptersVisited={visitedChapters.size === 4}
-                finaleTapSignal={finaleTapSignal}
-                onFinaleAwaitingChange={setFinaleAwaitingTap}
-                onReplayCelebration={handleReplayCelebration}
+            {phase === 'waiting' && (
+              <Countdown
+                snapshot={countdown}
+                isExiting={exitingScene === 'waiting'}
                 onSecretDiscover={sound.playStarWhisper}
-                onPrev={() => navigateToChapter(3)}
+                onOpenMidnightSecret={handleOpenMidnightSecret}
+                onSkipCountdown={handleSkipCountdown}
               />
             )}
-          </div>
+
+            {phase === 'journey' && (
+              <div className={`journey-stage${isChapterFading ? ' is-fading' : ''}`}>
+                {currentChapter === 1 && (
+                  <MidnightTransition
+                    replayKey={replayKey}
+                    reducedMotion={reducedMotion}
+                    onContinue={() => navigateToChapter(2)}
+                  />
+                )}
+
+                {currentChapter === 2 && (
+                  <ChapterBetweenLines
+                    replayKey={replayKey}
+                    reducedMotion={reducedMotion}
+                    constellationLit={constellationLit}
+                    onToggleConstellation={handleToggleConstellation}
+                    onPrev={() => navigateToChapter(1)}
+                    onNext={() => navigateToChapter(3)}
+                  />
+                )}
+
+                {currentChapter === 3 && (
+                  <ChapterLittleThings
+                    replayKey={replayKey}
+                    reducedMotion={reducedMotion}
+                    onPrev={() => navigateToChapter(2)}
+                    onNext={() => navigateToChapter(4)}
+                  />
+                )}
+
+                {currentChapter === 4 && (
+                  <FinalScene
+                    reducedMotion={reducedMotion}
+                    allChaptersVisited={visitedChapters.size === 4}
+                    finaleTapSignal={finaleTapSignal}
+                    onFinaleAwaitingChange={setFinaleAwaitingTap}
+                    onReplayCelebration={handleReplayCelebration}
+                    onSecretDiscover={sound.playStarWhisper}
+                    onOpenMidnightSecret={handleOpenMidnightSecret}
+                    onPrev={() => navigateToChapter(3)}
+                  />
+                )}
+              </div>
+            )}
+          </>
         )}
       </main>
     </div>
