@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CelestialSoundscape } from '../audio/soundscape';
+import {
+  type AmbienceMode,
+  type AudioDiagnostics,
+  CelestialSoundscape,
+} from '../audio/soundscape';
 import type { ChapterId } from '../data/journeyContent';
 
 const STORAGE_KEY = 'a-little-universe:sound';
@@ -7,22 +11,41 @@ const STORAGE_KEY = 'a-little-universe:sound';
 export interface SoundControls {
   soundEnabled: boolean;
   toggleSound: () => void;
+  setAmbienceMode: (mode: AmbienceMode) => void;
   playChapterChime: (chapter: ChapterId) => void;
+  playCountdownEnter: () => void;
+  playCountdownTick: (isImminent?: boolean) => void;
   playMidnightCelebration: () => void;
   playFireworkLaunch: () => void;
   playFireworkBurst: (isGrand?: boolean) => void;
+  playSecretStarAppear: () => void;
   playStarWhisper: () => void;
   playMidnightDiscovery: () => void;
+  playMidnightEntrance: () => void;
+  playBlackRoseReveal: () => void;
   playPuzzleNote: (step: number, valid: boolean) => void;
+  playPuzzleComplete: () => void;
   playMessageChime: (index: number) => void;
+  playMidnightLetterEnter: () => void;
   playMidnightFinaleCelebration: () => void;
+}
+
+declare global {
+  interface Window {
+    __aluAudioDebug?: () => AudioDiagnostics;
+  }
 }
 
 export function useSoundscape(reducedMotion: boolean): SoundControls {
   const engineRef = useRef<CelestialSoundscape | null>(null);
-  if (!engineRef.current) {
-    engineRef.current = new CelestialSoundscape();
-  }
+
+  const getEngine = useCallback((): CelestialSoundscape => {
+    if (!engineRef.current || engineRef.current.isDisposed()) {
+      engineRef.current = new CelestialSoundscape();
+      engineRef.current.setReducedMotion(reducedMotion);
+    }
+    return engineRef.current;
+  }, [reducedMotion]);
 
   // Always default to OFF on first visit; remember explicit opt-in cleanly.
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
@@ -34,21 +57,26 @@ export function useSoundscape(reducedMotion: boolean): SoundControls {
   });
 
   useEffect(() => {
-    engineRef.current?.setReducedMotion(reducedMotion);
-  }, [reducedMotion]);
+    const engine = getEngine();
+    engine.setReducedMotion(reducedMotion);
+    window.__aluAudioDebug = () => getEngine().getDiagnostics();
+    return () => {
+      delete window.__aluAudioDebug;
+    };
+  }, [getEngine, reducedMotion]);
 
   // Never autoplay before user gesture: if visitor previously opted in,
   // arm audio silently until their first deliberate interaction.
   useEffect(() => {
     if (!soundEnabled) return;
-    const engine = engineRef.current;
-    if (!engine || engine.isActive()) return;
+    const engine = getEngine();
+    if (engine.isActive()) return;
 
     const unlockOnGesture = (event: Event) => {
       const target = event.target as Element | null;
       if (target?.closest('.sound-toggle-btn')) return;
 
-      engine.enable().catch(() => {});
+      getEngine().enable(false).catch(() => {});
       window.removeEventListener('pointerdown', unlockOnGesture);
       window.removeEventListener('keydown', unlockOnGesture);
     };
@@ -60,7 +88,7 @@ export function useSoundscape(reducedMotion: boolean): SoundControls {
       window.removeEventListener('pointerdown', unlockOnGesture);
       window.removeEventListener('keydown', unlockOnGesture);
     };
-  }, [soundEnabled]);
+  }, [soundEnabled, getEngine]);
 
   useEffect(() => {
     const onVisibility = () => {
@@ -79,69 +107,109 @@ export function useSoundscape(reducedMotion: boolean): SoundControls {
   }, []);
 
   const toggleSound = useCallback(() => {
-    setSoundEnabled((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(STORAGE_KEY, next ? 'on' : 'off');
-      } catch {
-        // ignore storage restrictions
-      }
-      if (next) {
-        engineRef.current?.enable().catch(() => {});
-      } else {
-        engineRef.current?.disable();
-      }
-      return next;
-    });
-  }, []);
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next ? 'on' : 'off');
+    } catch {
+      // ignore storage restrictions
+    }
+    const engine = getEngine();
+    if (next) {
+      engine.enable(true).catch(() => {});
+    } else {
+      engine.disable();
+    }
+  }, [soundEnabled, getEngine]);
 
-  const playChapterChime = useCallback((chapter: ChapterId) => {
-    engineRef.current?.playChapterChime(chapter);
-  }, []);
-
-  const playMidnightCelebration = useCallback(() => {
-    engineRef.current?.playMidnightCelebration();
-  }, []);
-
-  const playFireworkLaunch = useCallback(() => {
-    engineRef.current?.playFireworkLaunch();
-  }, []);
-
-  const playFireworkBurst = useCallback((isGrand?: boolean) => {
-    engineRef.current?.playFireworkBurst(isGrand);
-  }, []);
-
-  const playStarWhisper = useCallback(() => {
-    engineRef.current?.playStarWhisper();
-  }, []);
-
-  const playMidnightDiscovery = useCallback(() => {
-    engineRef.current?.playMidnightDiscovery();
-  }, []);
-
-  const playPuzzleNote = useCallback((step: number, valid: boolean) => {
-    engineRef.current?.playPuzzleNote(step, valid);
-  }, []);
-
-  const playMessageChime = useCallback((index: number) => {
-    engineRef.current?.playMessageChime(index);
-  }, []);
-
-  const playMidnightFinaleCelebration = useCallback(() => {
-    engineRef.current?.playMidnightFinaleCelebration();
-  }, []);
+  const setAmbienceMode = useCallback(
+    (mode: AmbienceMode) => getEngine().setAmbienceMode(mode),
+    [getEngine],
+  );
+  const playChapterChime = useCallback(
+    (chapter: ChapterId) => getEngine().playChapterChime(chapter),
+    [getEngine],
+  );
+  const playCountdownEnter = useCallback(
+    () => getEngine().playCountdownEnter(),
+    [getEngine],
+  );
+  const playCountdownTick = useCallback(
+    (isImminent?: boolean) => getEngine().playCountdownTick(isImminent),
+    [getEngine],
+  );
+  const playMidnightCelebration = useCallback(
+    () => getEngine().playMidnightCelebration(),
+    [getEngine],
+  );
+  const playFireworkLaunch = useCallback(
+    () => getEngine().playFireworkLaunch(),
+    [getEngine],
+  );
+  const playFireworkBurst = useCallback(
+    (isGrand?: boolean) => getEngine().playFireworkBurst(isGrand),
+    [getEngine],
+  );
+  const playSecretStarAppear = useCallback(
+    () => getEngine().playSecretStarAppear(),
+    [getEngine],
+  );
+  const playStarWhisper = useCallback(
+    () => getEngine().playStarWhisper(),
+    [getEngine],
+  );
+  const playMidnightDiscovery = useCallback(
+    () => getEngine().playMidnightDiscovery(),
+    [getEngine],
+  );
+  const playMidnightEntrance = useCallback(
+    () => getEngine().playMidnightEntrance(),
+    [getEngine],
+  );
+  const playBlackRoseReveal = useCallback(
+    () => getEngine().playBlackRoseReveal(),
+    [getEngine],
+  );
+  const playPuzzleNote = useCallback(
+    (step: number, valid: boolean) => getEngine().playPuzzleNote(step, valid),
+    [getEngine],
+  );
+  const playPuzzleComplete = useCallback(
+    () => getEngine().playPuzzleComplete(),
+    [getEngine],
+  );
+  const playMessageChime = useCallback(
+    (index: number) => getEngine().playMessageChime(index),
+    [getEngine],
+  );
+  const playMidnightLetterEnter = useCallback(
+    () => getEngine().playMidnightLetterEnter(),
+    [getEngine],
+  );
+  const playMidnightFinaleCelebration = useCallback(
+    () => getEngine().playMidnightFinaleCelebration(),
+    [getEngine],
+  );
 
   return {
     soundEnabled,
     toggleSound,
+    setAmbienceMode,
     playChapterChime,
+    playCountdownEnter,
+    playCountdownTick,
     playMidnightCelebration,
     playFireworkLaunch,
     playFireworkBurst,
+    playSecretStarAppear,
     playStarWhisper,
     playMidnightDiscovery,
+    playMidnightEntrance,
+    playBlackRoseReveal,
     playPuzzleNote,
+    playPuzzleComplete,
     playMessageChime,
+    playMidnightLetterEnter,
     playMidnightFinaleCelebration,
   };
 }

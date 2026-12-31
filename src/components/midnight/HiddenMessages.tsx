@@ -24,13 +24,10 @@ export function HiddenMessages({ onStarDiscover }: HiddenMessagesProps) {
 
   const handleSelectStar = (starId: string, index: number) => {
     setActiveId(starId);
+    onStarDiscover?.(index);
     setDiscoveredIds((prev) => {
       const next = new Set(prev);
-      const isNew = !next.has(starId);
       next.add(starId);
-      if (isNew) {
-        onStarDiscover?.(index);
-      }
       return next;
     });
   };

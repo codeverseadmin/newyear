@@ -3,9 +3,13 @@ import { MIDNIGHT_LETTER_CONTENT } from '../../data/midnightContent';
 
 interface MidnightLetterProps {
   reducedMotion: boolean;
+  onEnterView?: () => void;
 }
 
-export function MidnightLetter({ reducedMotion }: MidnightLetterProps) {
+export function MidnightLetter({
+  reducedMotion,
+  onEnterView,
+}: MidnightLetterProps) {
   const [revealed, setRevealed] = useState<Set<number>>(() =>
     reducedMotion
       ? new Set(MIDNIGHT_LETTER_CONTENT.paragraphs.map((_, idx) => idx))
@@ -13,8 +17,27 @@ export function MidnightLetter({ reducedMotion }: MidnightLetterProps) {
   );
   const [signatureVisible, setSignatureVisible] = useState(reducedMotion);
 
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const enteredRef = useRef(false);
   const paraRefs = useRef<Array<HTMLParagraphElement | null>>([]);
   const sigRef = useRef<HTMLParagraphElement | null>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting) && !enteredRef.current) {
+          enteredRef.current = true;
+          onEnterView?.();
+          obs.disconnect();
+        }
+      },
+      { threshold: 0.12 },
+    );
+    obs.observe(section);
+    return () => obs.disconnect();
+  }, [onEnterView]);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -60,6 +83,7 @@ export function MidnightLetter({ reducedMotion }: MidnightLetterProps) {
 
   return (
     <section
+      ref={sectionRef}
       className="midnight-section midnight-letter-section"
       aria-label="Final Secret Letter"
     >

@@ -3,9 +3,10 @@ import { BLACK_ROSE_CONTENT } from '../../data/midnightContent';
 
 interface BlackRoseSceneProps {
   reducedMotion: boolean;
+  onReveal?: () => void;
 }
 
-export function BlackRoseScene({ reducedMotion }: BlackRoseSceneProps) {
+export function BlackRoseScene({ reducedMotion, onReveal }: BlackRoseSceneProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const [bloomed, setBloomed] = useState(reducedMotion);
   const [copyVisible, setCopyVisible] = useState(reducedMotion);
@@ -14,6 +15,7 @@ export function BlackRoseScene({ reducedMotion }: BlackRoseSceneProps) {
     if (reducedMotion) {
       setBloomed(true);
       setCopyVisible(true);
+      onReveal?.();
       return;
     }
 
@@ -26,6 +28,7 @@ export function BlackRoseScene({ reducedMotion }: BlackRoseSceneProps) {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setBloomed(true);
+            onReveal?.();
             copyTimer = window.setTimeout(() => setCopyVisible(true), 650);
             observer.unobserve(node);
           }
@@ -42,7 +45,7 @@ export function BlackRoseScene({ reducedMotion }: BlackRoseSceneProps) {
         window.clearTimeout(copyTimer);
       }
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, onReveal]);
 
   return (
     <section

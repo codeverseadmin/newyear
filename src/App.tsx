@@ -47,6 +47,7 @@ export function App() {
   const [celebrationTrigger, setCelebrationTrigger] = useState(0);
   const [midnightFinaleTrigger, setMidnightFinaleTrigger] = useState(0);
   const [midnightStage, setMidnightStage] = useState<MidnightStage>('none');
+  const [chapterFourSettled, setChapterFourSettled] = useState(false);
   const [finaleAwaitingTap, setFinaleAwaitingTap] = useState(false);
   const [finaleTapSignal, setFinaleTapSignal] = useState(0);
   const [replayKey] = useState(0);
@@ -110,6 +111,7 @@ export function App() {
     if (reducedMotion) {
       window.scrollTo(0, 0);
       setPhase('waiting');
+      sound.playCountdownEnter();
       return;
     }
 
@@ -118,6 +120,7 @@ export function App() {
       window.scrollTo(0, 0);
       setPhase('waiting');
       setExitingScene(null);
+      sound.playCountdownEnter();
     }, 420);
   };
 
@@ -189,12 +192,15 @@ export function App() {
   const handleEnterUnknown = () => {
     window.scrollTo(0, 0);
     setMidnightStage('active');
-    sound.playMidnightCelebration();
+    sound.setAmbienceMode('midnight');
+    sound.playMidnightEntrance();
   };
 
   const handleExitMidnight = () => {
     window.scrollTo(0, 0);
     setMidnightStage('none');
+    sound.setAmbienceMode('universe');
+    sound.playChapterChime(phase === 'journey' ? currentChapter : 1);
   };
 
   const handleTriggerMidnightFinale = () => {
@@ -267,9 +273,16 @@ export function App() {
         {midnightStage === 'active' ? (
           <MidnightChapter
             reducedMotion={reducedMotion}
+            onBlackRoseReveal={sound.playBlackRoseReveal}
             onPuzzleSound={sound.playPuzzleNote}
+            onPuzzleComplete={sound.playPuzzleComplete}
             onMessageSound={sound.playMessageChime}
+            onLetterEnter={sound.playMidnightLetterEnter}
             onTriggerFinaleCelebration={handleTriggerMidnightFinale}
+            onReplayAmbience={() => {
+              sound.setAmbienceMode('midnight');
+              sound.playMidnightEntrance();
+            }}
             onExit={handleExitMidnight}
           />
         ) : (
@@ -285,8 +298,7 @@ export function App() {
               <Countdown
                 snapshot={countdown}
                 isExiting={exitingScene === 'waiting'}
-                onSecretDiscover={sound.playStarWhisper}
-                onOpenMidnightSecret={handleOpenMidnightSecret}
+                onTickSound={sound.playCountdownTick}
                 onSkipCountdown={handleSkipCountdown}
               />
             )}
@@ -325,10 +337,12 @@ export function App() {
                   <FinalScene
                     reducedMotion={reducedMotion}
                     allChaptersVisited={visitedChapters.size === 4}
+                    initialSettled={chapterFourSettled}
                     finaleTapSignal={finaleTapSignal}
                     onFinaleAwaitingChange={setFinaleAwaitingTap}
+                    onSettledChange={setChapterFourSettled}
                     onReplayCelebration={handleReplayCelebration}
-                    onSecretDiscover={sound.playStarWhisper}
+                    onSecretAppear={sound.playSecretStarAppear}
                     onOpenMidnightSecret={handleOpenMidnightSecret}
                     onPrev={() => navigateToChapter(3)}
                   />

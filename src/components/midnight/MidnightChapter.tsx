@@ -9,17 +9,25 @@ import { MidnightSky } from './MidnightSky';
 
 interface MidnightChapterProps {
   reducedMotion: boolean;
+  onBlackRoseReveal: () => void;
   onPuzzleSound: (step: number, valid: boolean) => void;
+  onPuzzleComplete: () => void;
   onMessageSound: (index: number) => void;
+  onLetterEnter: () => void;
   onTriggerFinaleCelebration: () => void;
+  onReplayAmbience: () => void;
   onExit: () => void;
 }
 
 export function MidnightChapter({
   reducedMotion,
+  onBlackRoseReveal,
   onPuzzleSound,
+  onPuzzleComplete,
   onMessageSound,
+  onLetterEnter,
   onTriggerFinaleCelebration,
+  onReplayAmbience,
   onExit,
 }: MidnightChapterProps) {
   const [enteredScenes, setEnteredScenes] = useState(false);
@@ -38,6 +46,7 @@ export function MidnightChapter({
     setBlackout(false);
     setEnteredScenes(false);
     setCycleKey((k) => k + 1);
+    onReplayAmbience();
   };
 
   return (
@@ -67,14 +76,21 @@ export function MidnightChapter({
         />
       ) : (
         <div className="midnight-flow">
-          <BlackRoseScene reducedMotion={reducedMotion} />
+          <BlackRoseScene
+            reducedMotion={reducedMotion}
+            onReveal={onBlackRoseReveal}
+          />
           <ConstellationPuzzle
             reducedMotion={reducedMotion}
             onStepSound={onPuzzleSound}
+            onCompleted={onPuzzleComplete}
           />
           <HiddenMessages onStarDiscover={onMessageSound} />
           <MidnightSky reducedMotion={reducedMotion} />
-          <MidnightLetter reducedMotion={reducedMotion} />
+          <MidnightLetter
+            reducedMotion={reducedMotion}
+            onEnterView={onLetterEnter}
+          />
           <MidnightFinale
             reducedMotion={reducedMotion}
             onDarkenChange={handleDarkenChange}

@@ -8,20 +8,20 @@ export function SoundToggle({ enabled, theme, onToggle }: SoundToggleProps) {
   return (
     <button
       type="button"
-      className={`sound-toggle-btn is-${theme}${enabled ? ' is-on' : ''}`}
+      className={`sound-toggle-btn is-${theme}${enabled ? ' is-on' : ' is-off'}`}
       aria-pressed={enabled}
-      aria-label={enabled ? 'Mute celestial soundscape' : 'Enable celestial soundscape'}
-      title={enabled ? 'Sound on' : 'Sound off'}
+      aria-label={enabled ? 'Mute sound effects and ambience' : 'Enable sound effects and ambience'}
+      title={enabled ? 'Sound is ON (click to mute)' : 'Sound is OFF (click to enable)'}
       data-no-firework="true"
       onClick={onToggle}
     >
       <svg
-        width="17"
-        height="17"
+        width="16"
+        height="16"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="1.65"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
@@ -36,6 +36,12 @@ export function SoundToggle({ enabled, theme, onToggle }: SoundToggleProps) {
           <path d="M16 9l5 6m0-6l-5 6" />
         )}
       </svg>
+      <span className="sound-toggle-text" aria-hidden="true">
+        {enabled ? 'ON' : 'OFF'}
+      </span>
+      <span className="sound-toggle-label-wide" aria-hidden="true">
+        {enabled ? 'Sound on' : 'Sound off'}
+      </span>
     </button>
   );
 }

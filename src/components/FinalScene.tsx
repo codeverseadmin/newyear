@@ -6,9 +6,12 @@ import { SecretStar } from './SecretStar';
 interface FinalSceneProps {
   reducedMotion: boolean;
   allChaptersVisited: boolean;
+  initialSettled: boolean;
   finaleTapSignal: number;
   onFinaleAwaitingChange: (awaiting: boolean) => void;
+  onSettledChange: (settled: boolean) => void;
   onReplayCelebration: () => void;
+  onSecretAppear?: () => void;
   onSecretDiscover?: () => void;
   onOpenMidnightSecret?: () => void;
   onPrev: () => void;
@@ -19,9 +22,12 @@ type FinalePhase = 'ready' | 'celebrating' | 'settled';
 export function FinalScene({
   reducedMotion,
   allChaptersVisited,
+  initialSettled,
   finaleTapSignal,
   onFinaleAwaitingChange,
+  onSettledChange,
   onReplayCelebration,
+  onSecretAppear,
   onSecretDiscover,
   onOpenMidnightSecret,
   onPrev,
@@ -34,9 +40,13 @@ export function FinalScene({
       : new Set(),
   );
   const [signatureRevealed, setSignatureRevealed] = useState(reducedMotion);
-  const [finalePromptVisible, setFinalePromptVisible] = useState(reducedMotion);
+  const [finalePromptVisible, setFinalePromptVisible] = useState(
+    reducedMotion || initialSettled,
+  );
   const [finaleInView, setFinaleInView] = useState(false);
-  const [finalePhase, setFinalePhase] = useState<FinalePhase>('ready');
+  const [finalePhase, setFinalePhase] = useState<FinalePhase>(() =>
+    initialSettled ? 'settled' : 'ready',
+  );
 
   const paragraphRefs = useRef<Array<HTMLParagraphElement | null>>([]);
   const signatureRef = useRef<HTMLDivElement | null>(null);
@@ -125,6 +135,10 @@ export function FinalScene({
   }, [finalePhase, finaleInView, onFinaleAwaitingChange]);
 
   useEffect(() => {
+    onSettledChange(finalePhase === 'settled');
+  }, [finalePhase, onSettledChange]);
+
+  useEffect(() => {
     return () => {
       onFinaleAwaitingChange(false);
       if (settleTimerRef.current !== null) {
@@ -170,13 +184,6 @@ export function FinalScene({
       className="scene scene-final chapter-four"
       aria-label="Chapter IV — A New Chapter"
     >
-      <SecretStar
-        align="right"
-        className="secret-final-v2"
-        onDiscover={onSecretDiscover}
-        onEnterMidnight={onOpenMidnightSecret}
-      />
-
       <header
         className={`ch4-header ${headerRevealed ? 'is-visible' : ''}`}
       >
@@ -319,6 +326,13 @@ export function FinalScene({
                 <span>{FINAL_CHAPTER_CONTENT.replayLabel}</span>
               </button>
             </div>
+
+            <SecretStar
+              reducedMotion={reducedMotion}
+              onAppear={onSecretAppear}
+              onDiscover={onSecretDiscover}
+              onEnterMidnight={onOpenMidnightSecret}
+            />
           </div>
         )}
       </div>

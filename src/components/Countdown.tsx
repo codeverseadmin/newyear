@@ -1,13 +1,12 @@
+import { useEffect, useRef } from 'react';
 import { OPENING_CONTENT } from '../data/journeyContent';
 import type { CountdownSnapshot } from '../hooks/useCountdown';
 import { CrescentMoon } from './CrescentMoon';
-import { SecretStar } from './SecretStar';
 
 interface CountdownProps {
   snapshot: CountdownSnapshot;
   isExiting: boolean;
-  onSecretDiscover?: () => void;
-  onOpenMidnightSecret?: () => void;
+  onTickSound?: (isImminent: boolean) => void;
   /** TEMPORARY TESTING CONTROL: Optional callback to preview post-countdown flow. */
   onSkipCountdown?: () => void;
 }
@@ -19,8 +18,7 @@ function padTwo(value: number): string {
 export function Countdown({
   snapshot,
   isExiting,
-  onSecretDiscover,
-  onOpenMidnightSecret,
+  onTickSound,
   onSkipCountdown,
 }: CountdownProps) {
   const isFinalTenSeconds =
@@ -29,6 +27,20 @@ export function Countdown({
     snapshot.minutes === 0 &&
     snapshot.seconds <= 10 &&
     !snapshot.isReached;
+
+  const lastTickSecondRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (snapshot.isReached || isExiting) return;
+    if (lastTickSecondRef.current === null) {
+      lastTickSecondRef.current = snapshot.seconds;
+      return;
+    }
+    if (lastTickSecondRef.current !== snapshot.seconds) {
+      lastTickSecondRef.current = snapshot.seconds;
+      onTickSound?.(isFinalTenSeconds);
+    }
+  }, [snapshot.seconds, snapshot.isReached, isExiting, isFinalTenSeconds, onTickSound]);
 
   const units =
     snapshot.days > 0
@@ -49,13 +61,6 @@ export function Countdown({
       className={`scene scene-countdown${isExiting ? ' is-exiting' : ''}`}
       aria-label="Countdown to 2027"
     >
-      <SecretStar
-        align="left"
-        className="secret-countdown"
-        onDiscover={onSecretDiscover}
-        onEnterMidnight={onOpenMidnightSecret}
-      />
-
       <div className="countdown-inner">
         <div className="countdown-moon-wrap">
           <CrescentMoon size={64} className="moon-float" />

@@ -1902,22 +1902,25 @@ button:focus-visible {
 }
 
 /* -------------------------------------------
-   Scene 06 — A Little Secret
+   Scene 06 — Post-Chapter IV Secret Star Dock
 ------------------------------------------- */
 
-.secret-star-anchor {
-  position: absolute;
-  z-index: 4;
+.secret-settled-dock {
+  width: 100%;
+  max-width: 22rem;
+  margin-top: 2.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 620ms ease, transform 620ms var(--ease-out-expo);
 }
 
-.secret-countdown {
-  top: max(1rem, env(safe-area-inset-top));
-  left: 0.9rem;
-}
-
-.secret-final-v2 {
-  top: max(5.2rem, calc(env(safe-area-inset-top) + 4.45rem));
-  right: 0.75rem;
+.secret-settled-dock.is-star-shown {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 /* -------------------------------------------
@@ -1929,43 +1932,79 @@ button:focus-visible {
   top: max(0.65rem, env(safe-area-inset-top));
   right: 0.65rem;
   z-index: 12;
-  width: 44px;
-  height: 44px;
+  min-width: 46px;
+  min-height: 44px;
+  padding: 0.28rem 0.5rem;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 1px;
   border-radius: 999px;
-  border: 1px solid rgba(184, 195, 216, 0.16);
-  color: rgba(184, 195, 216, 0.74);
-  background-color: rgba(7, 19, 38, 0.36);
+  border: 1px solid rgba(184, 195, 216, 0.2);
+  color: rgba(184, 195, 216, 0.78);
+  background-color: rgba(7, 19, 38, 0.56);
   transition: color 260ms ease, border-color 260ms ease, background-color 260ms ease;
+}
+
+.sound-toggle-text {
+  font-size: 0.54rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.sound-toggle-label-wide {
+  display: none;
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+@media (min-width: 640px) {
+  .sound-toggle-btn {
+    flex-direction: row;
+    gap: 0.45rem;
+    padding: 0 0.88rem;
+  }
+
+  .sound-toggle-text {
+    display: none;
+  }
+
+  .sound-toggle-label-wide {
+    display: inline;
+  }
 }
 
 .sound-toggle-btn.is-on {
   color: var(--champagne);
-  border-color: rgba(242, 215, 154, 0.42);
+  border-color: rgba(242, 215, 154, 0.62);
+  background-color: rgba(242, 215, 154, 0.12);
 }
 
 .sound-toggle-btn.is-light {
-  color: rgba(16, 29, 56, 0.66);
-  border-color: rgba(16, 29, 56, 0.14);
-  background-color: rgba(255, 250, 240, 0.65);
+  color: rgba(16, 29, 56, 0.72);
+  border-color: rgba(16, 29, 56, 0.18);
+  background-color: rgba(255, 250, 240, 0.82);
 }
 
 .sound-toggle-btn.is-light.is-on {
-  color: #8E7037;
-  border-color: rgba(154, 123, 64, 0.46);
+  color: #7D5E29;
+  border-color: rgba(154, 123, 64, 0.56);
+  background-color: rgba(242, 215, 154, 0.28);
 }
 
 .sound-toggle-btn.is-midnight {
-  color: rgba(199, 203, 212, 0.78);
-  border-color: rgba(199, 203, 212, 0.18);
-  background-color: rgba(5, 5, 5, 0.65);
+  color: rgba(199, 203, 212, 0.82);
+  border-color: rgba(199, 203, 212, 0.22);
+  background-color: rgba(5, 5, 5, 0.76);
 }
 
 .sound-toggle-btn.is-midnight.is-on {
   color: #D8B46A;
-  border-color: rgba(216, 180, 106, 0.48);
+  border-color: rgba(216, 180, 106, 0.64);
+  background-color: rgba(216, 180, 106, 0.14);
 }
 
 @media (hover: hover) {
@@ -2144,34 +2183,25 @@ button:focus-visible {
 }
 
 .secret-curiosity-card {
-  position: absolute;
-  top: calc(100% + 0.55rem);
-  width: min(17.75rem, calc(100vw - 2.2rem));
-  padding: 0.95rem 1.1rem 1rem;
-  border-radius: 10px;
-  border: 1px solid rgba(242, 215, 154, 0.28);
+  position: relative;
+  width: min(21rem, 100%);
+  padding: 1rem 1.15rem 1.05rem;
+  border-radius: 12px;
+  border: 1px solid rgba(242, 215, 154, 0.3);
   background: linear-gradient(
     180deg,
-    rgba(10, 24, 48, 0.94) 0%,
-    rgba(7, 17, 36, 0.96) 100%
+    rgba(11, 26, 52, 0.92) 0%,
+    rgba(7, 17, 36, 0.95) 100%
   );
   backdrop-filter: blur(10px);
   box-shadow:
-    0 20px 44px -14px rgba(2, 7, 18, 0.82),
+    0 20px 44px -14px rgba(2, 7, 18, 0.8),
     inset 0 0 0 1px rgba(255, 250, 240, 0.04);
   text-align: left;
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(10px);
   pointer-events: none;
-  transition: opacity 460ms ease, transform 460ms var(--ease-out-expo);
-}
-
-.secret-star-anchor.is-left .secret-curiosity-card {
-  left: 0.1rem;
-}
-
-.secret-star-anchor.is-right .secret-curiosity-card {
-  right: 0.1rem;
+  transition: opacity 540ms ease, transform 540ms var(--ease-out-expo);
 }
 
 .secret-curiosity-card.is-visible {
@@ -2182,27 +2212,21 @@ button:focus-visible {
 
 .secret-pointer-cue {
   position: absolute;
-  top: -0.92rem;
-  font-size: 0.72rem;
+  top: -0.96rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.74rem;
   line-height: 1;
-  color: rgba(242, 215, 154, 0.85);
+  color: rgba(242, 215, 154, 0.88);
   pointer-events: none;
   animation: quiet-pulse 2.4s ease-in-out infinite;
-}
-
-.secret-star-anchor.is-left .secret-pointer-cue {
-  left: 1rem;
-}
-
-.secret-star-anchor.is-right .secret-pointer-cue {
-  right: 1rem;
 }
 
 .secret-curiosity-lead {
   margin: 0;
   font-family: var(--font-serif);
   font-weight: 500;
-  font-size: 1.08rem;
+  font-size: 1.12rem;
   line-height: 1.35;
   color: var(--champagne);
 }
@@ -2210,56 +2234,19 @@ button:focus-visible {
 .secret-curiosity-line {
   margin: 0.45rem 0 0;
   font-family: var(--font-sans);
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   line-height: 1.56;
-  color: rgba(255, 250, 240, 0.9);
+  color: rgba(255, 250, 240, 0.92);
 }
 
 .secret-curiosity-cta {
-  margin: 0.58rem 0 0;
+  margin: 0.62rem 0 0;
   font-family: var(--font-serif);
   font-weight: 500;
   font-style: italic;
-  font-size: 0.98rem;
+  font-size: 1.02rem;
   line-height: 1.42;
   color: var(--champagne);
-}
-
-@media (max-width: 480px) and (max-height: 700px) {
-  .secret-star-anchor.secret-countdown {
-    top: max(0.65rem, env(safe-area-inset-top));
-    left: 0.65rem;
-  }
-
-  .secret-star-anchor.secret-countdown .secret-curiosity-card {
-    top: 0.1rem;
-    left: calc(100% + 0.45rem);
-    width: min(16.2rem, calc(100vw - 7.65rem));
-    padding: 0.62rem 0.78rem 0.66rem;
-  }
-
-  .secret-star-anchor.secret-countdown .secret-curiosity-lead {
-    font-size: 0.92rem;
-    line-height: 1.25;
-  }
-
-  .secret-star-anchor.secret-countdown .secret-curiosity-line {
-    margin-top: 0.24rem;
-    font-size: 0.71rem;
-    line-height: 1.36;
-  }
-
-  .secret-star-anchor.secret-countdown .secret-curiosity-cta {
-    margin-top: 0.28rem;
-    font-size: 0.84rem;
-    line-height: 1.28;
-  }
-
-  .secret-star-anchor.secret-countdown .secret-pointer-cue {
-    top: 0.82rem;
-    left: -0.92rem;
-    transform: rotate(-90deg);
-  }
 }
 
 @keyframes secret-star-shimmer {
@@ -3613,6 +3600,7 @@ button:focus-visible {
   .golden-seed-star,
   .golden-seed-corona,
   .constellation-whisper,
+  .secret-settled-dock,
   .secret-curiosity-card,
   .secret-star-halo {
     transition: none !important;
